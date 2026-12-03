@@ -71,6 +71,15 @@
     from { transform: translateX(90px) scale(0.85); opacity: 0; }
     to { transform: translateX(26px) scale(1); opacity: 1; }
   }
+  @keyframes green-aurora {
+    0% { transform: translate3d(-6%, -4%, 0) scale(1); }
+    50% { transform: translate3d(5%, 4%, 0) scale(1.08); }
+    100% { transform: translate3d(-3%, 6%, 0) scale(1.03); }
+  }
+  @keyframes sheen {
+    0%, 72% { transform: translateX(-140%) skewX(-20deg); }
+    100% { transform: translateX(240%) skewX(-20deg); }
+  }
 }
 
 html {
@@ -202,6 +211,76 @@ body::after {
       0 0 0 9px rgb(94 230 224 / 0.5),
       0 0 40px 12px rgb(255 90 95 / 0.35),
       0 0 80px 30px rgb(185 166 255 / 0.2);
+  }
+
+  /* Flashy animated emerald/lime film-grain surface for Closest & Plus CTAs. */
+  .green-grain-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.15rem;
+    border: 1.5px solid rgb(215 245 122 / 0.55);
+    background: linear-gradient(135deg, #0b1c12 0%, #102a19 48%, #0c1f14 100%);
+    box-shadow:
+      0 0 0 1px rgb(215 245 122 / 0.14) inset,
+      0 14px 44px -10px rgb(62 142 65 / 0.52),
+      0 0 32px -6px rgb(215 245 122 / 0.24);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .green-grain-card:hover {
+    border-color: rgb(215 245 122 / 0.85);
+    box-shadow:
+      0 0 0 1px rgb(215 245 122 / 0.28) inset,
+      0 18px 52px -8px rgb(62 142 65 / 0.65),
+      0 0 42px -4px rgb(215 245 122 / 0.35);
+  }
+  .green-grain-card::before {
+    content: "";
+    position: absolute;
+    inset: -35%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 28%, rgb(215 245 122 / 0.34), transparent 46%),
+      radial-gradient(circle at 82% 72%, rgb(34 197 94 / 0.42), transparent 50%),
+      radial-gradient(circle at 60% 15%, rgb(94 230 224 / 0.2), transparent 42%);
+    filter: blur(26px);
+    animation: green-aurora 9s ease-in-out infinite alternate;
+  }
+  .green-grain-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.34;
+    mix-blend-mode: overlay;
+    background-image: var(--grain);
+  }
+  .green-grain-card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Bright lime primary pill with a subtle light sheen for high-intent CTAs. */
+  .pill-lime {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-lime);
+    color: var(--color-ink);
+    box-shadow: 0 8px 28px -4px rgb(215 245 122 / 0.45);
+  }
+  .pill-lime:hover {
+    background: #e5fb99;
+    box-shadow: 0 10px 34px -4px rgb(215 245 122 / 0.65);
+  }
+  .pill-lime::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    animation: sheen 4.2s ease-in-out infinite;
   }
 }
 

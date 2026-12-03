@@ -126,8 +126,8 @@ export function TasteRarityCard({ card, self, rarity, unlocked, checkoutHref = "
           {!unlocked && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-ink/45 p-4 text-center backdrop-blur-[2px]">
               <p className="text-sm font-semibold text-white">See how rare your music profile really is</p>
-              <Link href={checkoutHref} className="pill pill-primary min-h-10 px-5 text-sm">
-                Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD}
+              <Link href={checkoutHref} className="pill pill-lime min-h-10 px-5 text-sm font-extrabold">
+                Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} →
               </Link>
             </div>
           )}

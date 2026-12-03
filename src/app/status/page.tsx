@@ -43,7 +43,7 @@ async function Status() {
 
   if (view.state === "searching") {
     return (
-      <section className="flex flex-1 animate-rise flex-col items-center gap-8 py-10 text-center">
+      <section className="flex flex-1 animate-rise flex-col items-center gap-7 py-10 text-center">
         <div className="relative grid size-40 place-items-center">
           <span className="absolute inset-0 animate-pulse-ring rounded-full border-2 border-coral" />
           <span className="absolute inset-0 animate-pulse-ring rounded-full border-2 border-cyan [animation-delay:1.2s]" />
@@ -79,13 +79,14 @@ async function Status() {
           </div>
         </div>
 
-        <div className="flex w-full flex-col items-center gap-3">
+        {/* High-intent entry moved right to the top with animated green film-grain styling */}
+        <ClosestEntry closest={view.closest} />
+
+        <div className="flex w-full flex-col items-center gap-3 pt-1">
           <p className="text-sm text-white/70">Your twin needs to find this app too. Spread the word.</p>
           <ShareButton />
           <WrappedShareCard card={view.myCard} unlocked={view.closest.isPlus} />
         </div>
-
-        <ClosestEntry closest={view.closest} />
 
         <PageisleSponsor />
 
@@ -159,43 +160,115 @@ async function Status() {
   );
 }
 
-/** "No twin yet?": the way into closest users, or a link back to them once it's on. */
+/** Stacked frosted avatar silhouettes peeking inside the flashy Closest card. */
+function PeekAvatars() {
+  const grads = [
+    "from-lime/80 via-moss/80 to-cyan/70",
+    "from-coral/80 via-lilac/70 to-pink/70",
+    "from-cyan/80 via-lilac/75 to-lime/70",
+  ];
+  return (
+    <div className="flex -space-x-2.5" aria-hidden="true">
+      {grads.map((grad, i) => (
+        <span
+          key={i}
+          className={`relative grid size-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br ${grad} ring-2 ring-[#0e2416]`}
+        >
+          <svg viewBox="0 0 36 36" className="size-9 scale-110 text-ink/55 blur-[2.5px]" fill="currentColor">
+            <circle cx="18" cy="13.5" r="6" />
+            <path d="M6 34c1.2-6.8 5.6-10.5 12-10.5S28.8 27.2 30 34H6z" />
+          </svg>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Flashy animated green film-grain card leading straight into /closest. */
 function ClosestEntry({ closest }: { closest: ClosestSummary }) {
   if (!closest.allowed) return null;
+
   if (closest.on) {
     const news = [
       closest.matched > 0 ? `${closest.matched} matched` : null,
-      closest.pickedMe > 0 ? `${closest.pickedMe} picked you` : null,
+      closest.pickedMe > 0 ? `${closest.pickedMe} picked you!` : null,
     ].filter(Boolean);
+
     return (
-      <Link href="/closest" className="card flex w-full items-center justify-between gap-3 p-4 text-left hover:border-white/40">
-        <span className="flex flex-col gap-1">
-          <span className="flex items-center gap-2 font-semibold">
-            Your closest users <NotTwinTag />
+      <Link href="/closest" className="green-grain-card group flex w-full flex-col gap-4 p-5 text-left hover:-translate-y-0.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
+                <span className="relative inline-flex size-2 rounded-full bg-lime" />
+              </span>
+              Live now
+            </span>
+            <NotTwinTag />
+            {closest.isPlus && <SupporterBadge />}
+          </div>
+          <PeekAvatars />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="display text-xl text-white sm:text-2xl">Your closest listeners</span>
+          <span className="text-sm leading-relaxed text-white/85">
+            {news.length > 0 ? (
+              <strong className="text-lime">{news.join(" · ")}</strong>
+            ) : (
+              "See who matches your Wrapped card & shares your top artists right now."
+            )}
           </span>
-          <span className="text-sm text-white/70">{news.length > 0 ? news.join(" · ") : "See who comes closest to your card"}</span>
-        </span>
-        <span aria-hidden className="text-xl text-lime">
-          →
+        </div>
+
+        <span className="pill pill-lime min-h-11 w-full text-sm font-extrabold">
+          {closest.pickedMe > 0
+            ? `See who picked you (${closest.pickedMe})`
+            : closest.isPlus
+              ? "Browse closest & music overlap"
+              : "See who comes closest to your card"}
+          <span aria-hidden className="transition-transform group-hover:translate-x-1">
+            →
+          </span>
         </span>
       </Link>
     );
   }
+
   return (
-    <div className="card flex w-full flex-col gap-3 p-5 text-left">
-      <span className="flex items-center gap-2 font-semibold">
-        No twin yet? <NotTwinTag />
-      </span>
-      <p className="text-sm leading-relaxed text-white/70">
-        Match with the users who come closest to your card while you wait. They&rsquo;re not your twin, and contacts are
-        only shared if you both pick each other.
-      </p>
+    <div className="green-grain-card flex w-full flex-col gap-4 p-5 text-left">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-lime" />
+            </span>
+            Active right now
+          </span>
+          <NotTwinTag />
+        </div>
+        <PeekAvatars />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <h2 className="display text-xl text-white sm:text-2xl">Meet your closest listeners</h2>
+        <p className="text-sm leading-relaxed text-white/85">
+          Don&rsquo;t wait for your 1-in-a-million twin. See real listeners who match your Wrapped card &amp; music
+          taste right now — contacts are only shared if you both connect.
+        </p>
+      </div>
+
       <form action={closestOnAction}>
-        <button className="pill pill-secondary w-full">Match closest user</button>
+        <button className="pill pill-lime min-h-12 w-full text-base font-extrabold">
+          Reveal my closest listeners →
+        </button>
       </form>
-      <p className="text-xs text-muted">
-        Others who turn this on will see your age, star sign and roughly how far you are from their card&rsquo;s place.
-        Never your music or contacts.
+
+      <p className="text-xs text-white/65">
+        Free to turn on. Others see your Google avatar (blurred until unlocked; hideable anytime), age, star sign and
+        rough distance. Never your city or contacts.
       </p>
     </div>
   );

@@ -82,8 +82,8 @@ export function WrappedShareCard({ card, rarity, unlocked, checkoutHref = "/api/
           {busy ? "Rendering 1080×1920 card…" : done ?? "Download / Share 9:16 Story Card"}
         </button>
       ) : (
-        <Link href={checkoutHref} className="pill pill-secondary w-full text-sm">
-          Unlock HD 9:16 Story Card · {PLUS_PLAN_NAME} ({PLUS_PRICE_USD})
+        <Link href={checkoutHref} className="pill pill-lime w-full text-sm font-extrabold">
+          Unlock HD 9:16 Story Card · {PLUS_PLAN_NAME} ({PLUS_PRICE_USD}) →
         </Link>
       )}
     </div>

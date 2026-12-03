@@ -25,14 +25,6 @@ import { PickButton } from "./PickButton";
 
 export const metadata: Metadata = { title: "Closest listeners", robots: { index: false, follow: true } };
 
-const PLUS_PERKS = [
-  "Everything in Free, forever — one-time payment, no recurring subscription",
-  "Music-Taste Overlap Discovery: rank listeners by shared artists, top genres, shared songs, and listening-age decade",
-  "Taste Rarity Analytics: live breakdown of how rare your artist bridge, genre, and listening profile are across TwinFinder",
-  "Expanded compatibility limits: up to 50 closest listeners and 25 active requests",
-  "High-resolution 9:16 Wrapped share cards and a Supporter badge on your profile",
-];
-
 export default function ClosestPage({
   searchParams,
 }: {
@@ -161,6 +153,8 @@ async function ClosestBody({
           totalClosest={view.totalClosestCount}
           totalMusic={view.totalMusicOverlapCount}
           totalFound={totalFound}
+          lookingForMe={view.rarity.lookingForMeCount}
+          totalCards={view.rarity.totalCards}
           lockedClosest={view.lockedClosest}
           lockedMusic={view.lockedMusic}
         />
@@ -193,33 +187,42 @@ function BlurredPaywall({
   totalClosest,
   totalMusic,
   totalFound,
+  lookingForMe,
+  totalCards,
   lockedClosest,
   lockedMusic,
 }: {
   totalClosest: number;
   totalMusic: number;
   totalFound: number;
+  lookingForMe: number;
+  totalCards: number;
   lockedClosest: LockedClosestPreview[];
   lockedMusic: LockedClosestPreview[];
 }) {
-  const previews = lockedClosest.length > 0 ? lockedClosest : lockedMusic;
+  const previews = (lockedClosest.length > 0 ? lockedClosest : lockedMusic).slice(0, 4);
   const isMusicPreview = lockedClosest.length === 0 && lockedMusic.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="display text-xl">
-          {totalFound > 0
-            ? `${totalClosest} closest · ${totalMusic} music overlap`
-            : "Closest & music-taste listeners"}
-        </h2>
-        <span className="rounded-full border border-lime/40 bg-lime/10 px-2.5 py-0.5 text-[11px] font-bold text-lime">
-          {PLUS_PRICE_USD} one-time
-        </span>
+      {/* Live curiosity metrics from the real database */}
+      <div className="grid grid-cols-3 gap-2.5 text-center">
+        <div className="card flex flex-col gap-0.5 px-3 py-3">
+          <span className="value text-2xl">{totalClosest}</span>
+          <span className="text-[11px] leading-tight text-white/70">Closest to card</span>
+        </div>
+        <div className="card flex flex-col gap-0.5 px-3 py-3">
+          <span className="value text-2xl">{totalMusic}</span>
+          <span className="text-[11px] leading-tight text-white/70">Share your music</span>
+        </div>
+        <div className="card flex flex-col gap-0.5 px-3 py-3">
+          <span className="value text-2xl">{lookingForMe}</span>
+          <span className="text-[11px] leading-tight text-white/70">Seeking your sign</span>
+        </div>
       </div>
 
-      {/* Real count teaser + frosted blurred candidate cards */}
-      <div className="relative overflow-hidden rounded-2xl border border-lime/35 bg-surface/75 p-4">
+      {/* Frosted blurred preview list leading straight into the green film-grain upgrade card */}
+      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface/60 p-3">
         <ul className="pointer-events-none flex select-none flex-col gap-2" aria-hidden="true">
           {(previews.length > 0
             ? previews
@@ -227,15 +230,14 @@ function BlurredPaywall({
                 { closeness: 94, sharedMusicCount: 2, isSupporter: true, hasAvatar: true },
                 { closeness: 88, sharedMusicCount: 1, isSupporter: false, hasAvatar: true },
                 { closeness: 82, sharedMusicCount: 2, isSupporter: false, hasAvatar: true },
-                { closeness: 79, sharedMusicCount: 1, isSupporter: false, hasAvatar: true },
               ]
           ).map((item, idx) => (
-            <li key={idx} className="card flex items-center justify-between gap-3 p-4 opacity-80">
+            <li key={idx} className="card flex items-center justify-between gap-3 p-3.5 opacity-85">
               <div className="flex min-w-0 items-center gap-3">
                 <ListenerAvatar locked isSupporter={item.isSupporter} seed={idx} />
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="value text-lg">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="value text-base sm:text-lg">
                       {isMusicPreview && item.musicScore !== undefined
                         ? `${item.musicScore}% music fit`
                         : `${item.closeness}% close`}
@@ -247,62 +249,97 @@ function BlurredPaywall({
                     )}
                     {item.isSupporter && <SupporterBadge />}
                   </div>
-                  <span className="text-sm text-white/80 blur-sm">Age 24 · Leo · within 25 km of your card</span>
+                  <span className="text-xs text-white/80 blur-sm sm:text-sm">
+                    Age 24 · Leo · within 25 km of your card
+                  </span>
                 </div>
               </div>
-              <span className="pill pill-primary min-h-10 shrink-0 px-5 text-sm blur-[3px]">Match</span>
+              <span className="pill pill-primary min-h-9 shrink-0 px-4 text-xs blur-[3px]">Match</span>
             </li>
           ))}
         </ul>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink via-ink/80 to-transparent"
+        />
+      </div>
 
-        {/* Frosted upgrade overlay */}
-        <div className="relative z-10 -mt-32 flex flex-col gap-4 rounded-2xl border border-lime/50 bg-ink/95 p-5 shadow-[0_-24px_60px_rgb(14_14_14/0.95)] backdrop-blur-md">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-lime">
-              {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} one-time
+      {/* High-converting green film-grain upgrade card */}
+      <div className="green-grain-card flex flex-col gap-5 p-6 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-lime">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-lime" />
             </span>
-            <h3 className="display text-2xl text-white">
-              {totalFound > 0
-                ? `Unblur ${totalClosest} closest & ${totalMusic} music matches`
-                : "Unlock closest & music-taste discovery"}
-            </h3>
-            <p className="text-xs text-white/70">
-              Exact audio twin matching stays 100% free. Pay once to unlock every Closest &amp; Music-Taste feature
-              forever — no subscription.
-            </p>
-          </div>
-
-          <ul className="flex flex-col gap-2 text-xs leading-relaxed text-white/85">
-            {PLUS_PERKS.map((perk) => (
-              <li key={perk} className="flex gap-2">
-                <span className="shrink-0 font-bold text-lime" aria-hidden>
-                  ✓
-                </span>
-                <span>{perk}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-col gap-2 pt-1">
-            <Link href="/api/checkout/polar" className="pill pill-primary w-full text-base">
-              Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} one-time
-            </Link>
-            <p className="text-center text-[11px] text-muted">
-              Secure one-time checkout via Polar.sh ·{" "}
-              <Link href="/refunds" className="underline hover:text-white">
-                14-day refund policy
-              </Link>
-            </p>
-          </div>
-
-          {isDemoMode() && (
-            <form action={demoUnlockPlusAction} className="w-full">
-              <button className="pill w-full border border-dashed border-warn text-sm text-warn hover:bg-warn/10">
-                Demo: unlock {PLUS_PLAN_NAME}
-              </button>
-            </form>
-          )}
+            {PLUS_PLAN_NAME} · One-time pass
+          </span>
+          <span className="rounded-full border border-white/20 bg-ink/40 px-2.5 py-0.5 text-[11px] font-semibold text-white/85">
+            No subscription
+          </span>
         </div>
+
+        <div className="flex flex-col gap-1.5">
+          <h3 className="display text-2xl leading-tight text-white sm:text-3xl">
+            {totalFound > 0
+              ? `Unblur all ${totalFound} matches & see who shares your music`
+              : "Unblur every match & unlock your music insights"}
+          </h3>
+          <div className="mt-1 flex flex-wrap items-baseline gap-2">
+            <span className="display text-4xl text-lime">{PLUS_PRICE_USD}</span>
+            <span className="text-sm font-medium text-white/80">once · less than a coffee, yours forever</span>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/10 bg-ink/55 p-3 backdrop-blur-sm">
+            <p className="text-xs font-bold text-lime">🎧 Unblur 50 + 50 matches</p>
+            <p className="mt-0.5 text-xs leading-snug text-white/75">
+              See photos &amp; details for closest listeners + Music-Taste Overlap (artists, genre, song, decade).
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-ink/55 p-3 backdrop-blur-sm">
+            <p className="text-xs font-bold text-lime">💌 Send up to 25 requests</p>
+            <p className="mt-0.5 text-xs leading-snug text-white/75">
+              People you pick can match back for free — so you get real connections back.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-ink/55 p-3 backdrop-blur-sm">
+            <p className="text-xs font-bold text-lime">✨ Live Taste Rarity report</p>
+            <p className="mt-0.5 text-xs leading-snug text-white/75">
+              See how rare your artist bridge &amp; genre are across {totalCards.toLocaleString()}+ live cards.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-ink/55 p-3 backdrop-blur-sm">
+            <p className="text-xs font-bold text-lime">📸 HD 9:16 Story Card + ★</p>
+            <p className="mt-0.5 text-xs leading-snug text-white/75">
+              Download 1080×1920 IG/TikTok story cards and stand out with a Supporter badge.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <Link href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
+            Unlock Everything Now · {PLUS_PRICE_USD} →
+          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/75">
+            <span>⚡ Instant unlock</span>
+            <span>·</span>
+            <span>🔒 Paid once, never recurs</span>
+            <span>·</span>
+            <Link href="/refunds" className="underline hover:text-white">
+              ↩ 14-day refund guarantee
+            </Link>
+          </div>
+        </div>
+
+        {isDemoMode() && (
+          <form action={demoUnlockPlusAction} className="w-full">
+            <button className="pill w-full border border-dashed border-warn bg-ink/60 text-sm text-warn hover:bg-warn/10">
+              Demo: unlock {PLUS_PLAN_NAME}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

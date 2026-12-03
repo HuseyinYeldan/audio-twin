@@ -26,11 +26,26 @@ const FREE_FEATURES = [
 ];
 
 const PLUS_FEATURES = [
-  "Everything in Free, forever — one-time payment, no recurring subscription",
-  "Music-Taste Overlap Discovery: rank listeners by shared artists, top genres, shared songs, and listening-age decade",
-  "Taste Rarity Analytics: live breakdown of how rare your artist bridge, genre, and listening profile are across TwinFinder",
-  "Expanded compatibility limits: up to 50 closest listeners and 25 active requests",
-  "High-resolution 9:16 Wrapped share cards and a Supporter badge on your profile",
+  {
+    title: "Everything in Free, forever",
+    body: "One-time payment — zero subscriptions, zero surprise renewals.",
+  },
+  {
+    title: "Music-Taste Overlap Discovery",
+    body: "Unblur & rank up to 50 closest + 50 music-overlap listeners by shared artists, top genres, shared songs, and listening-age decade.",
+  },
+  {
+    title: "Live Taste Rarity Analytics",
+    body: "See exact live rarity stats for your artist bridge, top genre, track, and how many cards match your age & sign.",
+  },
+  {
+    title: "Expanded limits (50 list · 25 requests)",
+    body: "Send up to 25 active match requests — and anyone you pick can match back for free.",
+  },
+  {
+    title: "HD 9:16 Wrapped Story Cards + ★ Supporter badge",
+    body: "Download crisp 1080×1920 PNGs ready for Instagram Stories & TikTok and stand out on Closest cards.",
+  },
 ];
 
 const PRICING_JSON_LD = {
@@ -62,17 +77,70 @@ export default function PricingPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-5 py-10">
       <header className="flex flex-col items-center gap-3 text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-lime">Pricing</p>
-        <h1 className="display text-4xl sm:text-5xl">Simple, one-time pricing</h1>
+        <span className="inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-lime">
+          One-time pass · No subscription
+        </span>
+        <h1 className="display text-4xl sm:text-5xl">
+          Pay once. <span className="text-lime">Unlock everything.</span>
+        </h1>
         <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-          Finding your Spotify Wrapped audio twin is always free. Upgrade once with{" "}
-          <strong className="text-white">{PLUS_PLAN_NAME}</strong> for music-taste overlap discovery, live taste rarity
-          analytics, expanded compatibility limits, and HD 9:16 Wrapped share cards.
+          Finding your Spotify Wrapped audio twin is always free. For less than a coffee ({PLUS_PRICE_USD} once),{" "}
+          <strong className="text-white">{PLUS_PLAN_NAME}</strong> unblurs your closest listeners, unlocks music-taste
+          overlap, live rarity stats, and HD 9:16 story cards forever.
         </p>
       </header>
 
-      <section className="grid gap-6 md:grid-cols-2" aria-label="Plans">
-        <div className="card flex flex-col gap-6 p-6 sm:p-8">
+      <section className="grid items-stretch gap-6 md:grid-cols-2" aria-label="Plans">
+        {/* Highlighted Plus card first on mobile, right on desktop */}
+        <div className="green-grain-card flex flex-col gap-6 p-6 sm:p-8 md:order-2">
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-lime">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-75" />
+                  <span className="relative inline-flex size-2 rounded-full bg-lime" />
+                </span>
+                Most popular
+              </span>
+              <span className="rounded-full border border-white/20 bg-ink/45 px-2.5 py-0.5 text-[11px] font-semibold text-white/85">
+                Never recurs
+              </span>
+            </div>
+            <h2 className="display mt-1 text-3xl text-white">{PLUS_PLAN_NAME}</h2>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="display text-5xl text-lime">{PLUS_PRICE_USD}</span>
+              <span className="text-sm font-medium text-white/80">USD · one-time</span>
+            </div>
+            <p className="text-sm text-white/80">
+              Don&rsquo;t wait on a 1-in-a-million twin — unblur your closest matches &amp; music soulmates today.
+            </p>
+          </div>
+
+          <ul className="flex flex-1 flex-col gap-3 text-sm">
+            {PLUS_FEATURES.map((item) => (
+              <li key={item.title} className="flex gap-2.5 rounded-xl border border-white/10 bg-ink/45 p-3">
+                <span className="mt-0.5 shrink-0 font-bold text-lime" aria-hidden>
+                  ✓
+                </span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-semibold text-white">{item.title}</span>
+                  <span className="text-xs leading-relaxed text-white/75">{item.body}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-col gap-2.5">
+            <Link href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
+              Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} →
+            </Link>
+            <p className="text-center text-xs text-white/75">
+              ⚡ Instant unlock on your Google account · 14-day refund guarantee
+            </p>
+          </div>
+        </div>
+
+        <div className="card flex flex-col gap-6 p-6 sm:p-8 md:order-1">
           <div className="flex flex-col gap-2">
             <span className="label">Core tool</span>
             <h2 className="display text-2xl">Free</h2>
@@ -81,7 +149,7 @@ export default function PricingPage() {
               <span className="text-sm text-muted">forever</span>
             </div>
             <p className="text-sm text-white/70">
-              Everything you need to parse your Wrapped twin cards and find your audio twin.
+              Everything you need to scan your Wrapped twin cards and wait for your exact audio twin.
             </p>
           </div>
 
@@ -100,42 +168,34 @@ export default function PricingPage() {
             Start for free
           </Link>
         </div>
+      </section>
 
-        <div className="card flex flex-col gap-6 border-lime/50 p-6 shadow-[0_0_40px_rgb(215_245_122/0.08)] sm:p-8">
-          <div className="flex flex-col gap-2">
-            <span className="inline-flex w-fit rounded-full bg-lime/15 px-3 py-1 text-xs font-semibold text-lime">
-              One-time digital upgrade
-            </span>
-            <h2 className="display text-2xl">{PLUS_PLAN_NAME}</h2>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="display text-4xl text-lime">{PLUS_PRICE_USD}</span>
-              <span className="text-sm text-muted">USD · one-time payment</span>
-            </div>
-            <p className="text-sm text-white/70">
-              Unlock closest-listener &amp; music-taste overlap discovery, taste rarity analytics, and HD 9:16 story
-              cards — no subscription.
-            </p>
-          </div>
-
-          <ul className="flex flex-1 flex-col gap-3 text-sm text-white/85">
-            {PLUS_FEATURES.map((item) => (
-              <li key={item} className="flex gap-2.5">
-                <span className="mt-0.5 shrink-0 font-bold text-lime" aria-hidden>
-                  ✓
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-col gap-2">
-            <Link href="/api/checkout/polar" className="pill pill-primary w-full">
-              Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD}
+      <section className="grid gap-3 sm:grid-cols-3" aria-label="Guarantees">
+        <div className="card flex flex-col gap-1 p-4 text-center">
+          <span className="text-lg" aria-hidden>
+            ⚡
+          </span>
+          <span className="text-sm font-semibold text-white">Instant unlock</span>
+          <span className="text-xs text-white/65">Unblurs immediately after checkout</span>
+        </div>
+        <div className="card flex flex-col gap-1 p-4 text-center">
+          <span className="text-lg" aria-hidden>
+            🔒
+          </span>
+          <span className="text-sm font-semibold text-white">No subscription</span>
+          <span className="text-xs text-white/65">Pay {PLUS_PRICE_USD} once — never charged again</span>
+        </div>
+        <div className="card flex flex-col gap-1 p-4 text-center">
+          <span className="text-lg" aria-hidden>
+            ↩️
+          </span>
+          <span className="text-sm font-semibold text-white">14-day refunds</span>
+          <span className="text-xs text-white/65">
+            Backed by our{" "}
+            <Link href="/refunds" className="text-lime underline hover:text-white">
+              Refund Policy
             </Link>
-            <p className="text-center text-xs text-muted">
-              One-time checkout via Polar.sh. Unlocks immediately on your Google account.
-            </p>
-          </div>
+          </span>
         </div>
       </section>
 
