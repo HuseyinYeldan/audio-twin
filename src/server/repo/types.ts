@@ -15,6 +15,10 @@ export type NewSubmission = Omit<Submission, "id" | "createdAt" | "status" | "cl
 export type NewMatch = Omit<Match, "id" | "createdAt">;
 export type NewClosestMatch = Omit<ClosestMatch, "id" | "createdAt" | "status">;
 export type MatchPatch = Partial<{ status: MatchStatus; aAccepted: boolean; bAccepted: boolean }>;
+export interface UserEmail {
+  email: string;
+  createdAt: string;
+}
 
 /**
  * Storage for the app. Two implementations: in-memory (demo mode) and
@@ -81,6 +85,8 @@ export interface Repo {
   listReports(state: "open" | "resolved", limit: number): Promise<Report[]>;
   /** Admin: marks open reports as handled. Already-resolved ones are left as they are. */
   resolveReports(ids: string[], resolution: ReportResolution): Promise<void>;
+  /** Admin: registered account emails and sign-up timestamps. */
+  listUserEmails(): Promise<UserEmail[]>;
   upsertFeedback(matchId: string, userId: string, wasTwin: boolean): Promise<void>;
   /** Removes the user's submission, contacts, matches, reports and feedback. */
   deleteUser(userId: string): Promise<void>;

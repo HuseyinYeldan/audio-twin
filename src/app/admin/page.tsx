@@ -4,6 +4,7 @@ import { Loading } from "@/components/Loading";
 import { signLabel } from "@/lib/text";
 import { requireAdmin } from "@/server/auth";
 import { getAdminOverview, getAdminReports, type AdminMatchView, type AdminPersonView, type AdminReports, type AdminReportView } from "@/server/service";
+import { ExportEmailsButton } from "./ExportEmailsButton";
 import { RematchButton } from "./RematchButton";
 import { ReportActions } from "./ReportActions";
 
@@ -42,6 +43,7 @@ async function AdminBody() {
       </p>
 
       <RematchButton />
+      <ExportEmailsButton />
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Closest on" value={overview.closest.optedIn} />

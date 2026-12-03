@@ -7,8 +7,11 @@ import {
   declineMatch,
   deleteUserData,
   dismissReport,
+  formatEmailsCsv,
+  formatEmailsTxt,
   getAdminOverview,
   getAdminReports,
+  getAdminUserEmails,
   getSelfDetailsView,
   getContactsView,
   getStatusView,
@@ -446,5 +449,50 @@ describe("admin reports", () => {
     expect(after.open).toHaveLength(0);
     expect(after.resolved[0]).toMatchObject({ id: report.id, resolution: "removed" });
     expect((await removeReportedUser(report.id)).ok).toBe(false);
+  });
+});
+
+describe("admin user email export", () => {
+  it("lists unique user emails sorted oldest first and formats CSV and TXT", async () => {
+    await createSubmission("demo-alex", you(false));
+    await createSubmission("demo-sam", twin(false));
+
+    const emails = await getAdminUserEmails();
+    expect(emails.map((u) => u.email)).toEqual(["demo-alex@demo.local", "demo-sam@demo.local"]);
+
+    const csv = formatEmailsCsv(emails);
+    expect(csv.startsWith("email,created_at\r\n")).toBe(true);
+    expect(csv).toContain("demo-alex@demo.local,");
+    expect(csv).toContain("demo-sam@demo.local,");
+    expect(formatEmailsTxt(emails)).toBe("demo-alex@demo.local\ndemo-sam@demo.local\n");
+  });
+
+  it("deduplicates case-insensitively and escapes CSV special values", async () => {
+    const spy = vi.spyOn(getRepo(), "listUserEmails").mockResolvedValue([
+      { email: " User@Example.com ", createdAt: "2026-12-02T10:00:00.000Z" },
+      { email: "user@example.com", createdAt: "2026-12-01T08:00:00.000Z" },
+      { email: "=cmd@example.com", createdAt: "2026-12-03T12:00:00.000Z" },
+      { email: 'a,"b"@example.com', createdAt: "2026-12-04T12:00:00.000Z" },
+      { email: "   ", createdAt: "2026-12-05T12:00:00.000Z" },
+    ]);
+    try {
+      const emails = await getAdminUserEmails();
+      expect(emails).toEqual([
+        { email: "user@example.com", createdAt: "2026-12-01T08:00:00.000Z" },
+        { email: "=cmd@example.com", createdAt: "2026-12-03T12:00:00.000Z" },
+        { email: 'a,"b"@example.com', createdAt: "2026-12-04T12:00:00.000Z" },
+      ]);
+      expect(formatEmailsCsv(emails)).toBe(
+        [
+          "email,created_at",
+          "user@example.com,2026-12-01T08:00:00.000Z",
+          "'=cmd@example.com,2026-12-03T12:00:00.000Z",
+          '"a,""b""@example.com",2026-12-04T12:00:00.000Z',
+        ].join("\r\n") + "\r\n",
+      );
+      expect(formatEmailsTxt([])).toBe("");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

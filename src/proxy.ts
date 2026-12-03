@@ -45,5 +45,6 @@ export const config = {
         { type: "header", key: "next-router-segment-prefetch" },
       ],
     },
+    "/admin/:path*",
   ],
 };

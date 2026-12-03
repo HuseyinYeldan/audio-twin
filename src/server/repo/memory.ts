@@ -275,6 +275,18 @@ export const memoryRepo: Repo = {
     }
   },
 
+  async listUserEmails() {
+    const byUser = new Map<string, string>();
+    for (const sub of state.submissions.values()) {
+      const existing = byUser.get(sub.userId);
+      if (!existing || sub.createdAt < existing) byUser.set(sub.userId, sub.createdAt);
+    }
+    return [...byUser.entries()].map(([userId, createdAt]) => ({
+      email: `${userId}@demo.local`,
+      createdAt,
+    }));
+  },
+
   async upsertFeedback(matchId, userId, wasTwin) {
     state.feedback.set(`${matchId}:${userId}`, wasTwin);
   },

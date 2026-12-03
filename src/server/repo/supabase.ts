@@ -3,7 +3,7 @@ import type { Contact, Platform } from "@/lib/contacts";
 import { countryName } from "@/lib/country";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { City, ClosestMatch, ListenTime, Match, Report, Sign, Submission } from "@/lib/types";
-import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo } from "./types";
+import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo, UserEmail } from "./types";
 
 // All access goes through the service-role client, after the server has
 // authorised the user. RLS (supabase/migrations) blocks direct client access.
@@ -462,6 +462,22 @@ export const supabaseRepo: Repo = {
         .in("id", ids)
         .is("resolved_at", null),
     );
+  },
+
+  async listUserEmails() {
+    // GoTrue caps listUsers at 1000 per page, and auth-js's nextPage parser
+    // truncates multi-digit page numbers, so step page numbers ourselves.
+    const PAGE = 1000;
+    const all: UserEmail[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await db().auth.admin.listUsers({ page, perPage: PAGE });
+      if (error) throw new Error(`Could not list users: ${error.message}`);
+      for (const user of data.users) {
+        const email = user.email?.trim();
+        if (email) all.push({ email, createdAt: user.created_at });
+      }
+      if (data.users.length < PAGE) return all;
+    }
   },
 
   async upsertFeedback(matchId, userId, wasTwin) {

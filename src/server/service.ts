@@ -39,6 +39,7 @@ import type { ContactsUpdateInput, SelfUpdateInput, SubmissionInput } from "@/li
 import { ageAt, parseBirthDate } from "@/lib/zodiac";
 import { getClosestSummary, type ClosestSummary } from "./closest";
 import { getRepo } from "./repo";
+import type { UserEmail } from "./repo/types";
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -747,4 +748,39 @@ export async function removeReportedUser(reportId: string): Promise<Result> {
   await repo.resolveReports(about, "removed");
   await deleteUserData(parties.reportedUser);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- admin: emails
+
+/** Admin: registered account emails, deduplicated and oldest first. Callers must check the user is an admin. */
+export async function getAdminUserEmails(): Promise<UserEmail[]> {
+  const rows = await getRepo().listUserEmails();
+  const byEmail = new Map<string, UserEmail>();
+  for (const row of rows) {
+    const email = row.email.trim();
+    if (!email) continue;
+    const key = email.toLowerCase();
+    const existing = byEmail.get(key);
+    if (!existing || row.createdAt < existing.createdAt) {
+      byEmail.set(key, { email, createdAt: row.createdAt });
+    }
+  }
+  return [...byEmail.values()].sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.email.localeCompare(b.email),
+  );
+}
+
+function csvCell(value: string): string {
+  // Guard against spreadsheet formula injection and quote per RFC 4180.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function formatEmailsCsv(users: UserEmail[]): string {
+  const lines = ["email,created_at", ...users.map((u) => `${csvCell(u.email)},${csvCell(u.createdAt)}`)];
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+export function formatEmailsTxt(users: UserEmail[]): string {
+  return users.length === 0 ? "" : `${users.map((u) => u.email).join("\n")}\n`;
 }
