@@ -68,17 +68,20 @@ export interface ClosestPerson {
   picked: boolean;
   /** Whether this listener has unlocked TwinFinder Plus. */
   isSupporter: boolean;
+  /** Google profile picture URL (https only, null if hidden or unavailable). */
+  avatarUrl: string | null;
   /** Populated only on Music-Taste Overlap rows (only tags already on the viewer's own card). */
   musicScore?: number;
   musicTags?: string[];
 }
 
-/** Server-redacted teaser row for free users (no id, age, sign, or location leaked). */
+/** Server-redacted teaser row for free users (never leaks id, avatarUrl, age, sign, or location). */
 export interface LockedClosestPreview {
   closeness: number;
   musicScore?: number;
   sharedMusicCount: number;
   isSupporter: boolean;
+  hasAvatar: boolean;
 }
 
 export interface ClosestMatchView {
@@ -101,6 +104,7 @@ export type ClosestView =
   | {
       state: "on";
       isPlus: boolean;
+      hideAvatar: boolean;
       myCard: TwinCard;
       mySelf: { age: number; sign: Sign };
       matches: ClosestMatchView[];
@@ -122,6 +126,11 @@ export type ClosestView =
 
 const isAdult = (sub: Submission) => sub.self.age >= CLOSEST_MIN_AGE;
 const otherSub = (match: ClosestMatch, mine: string) => (match.subA === mine ? match.subB : match.subA);
+const visibleAvatar = (person: Submission): string | null => {
+  if (person.hideAvatar) return null;
+  const url = person.avatarUrl?.trim();
+  return url && url.startsWith("https://") ? url : null;
+};
 
 function describe(
   person: Submission,
@@ -142,6 +151,7 @@ function describe(
     signOk: fit.signOk,
     picked,
     isSupporter: Boolean(person.plusUnlockedAt),
+    avatarUrl: visibleAvatar(person),
     ...(overlap && { musicScore: overlap.score, musicTags: overlap.tags }),
   };
 }
@@ -232,7 +242,10 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
   const pickedMe = incoming
     .flatMap((id) => {
       const sub = listable(id);
-      return sub ? [describe(sub, card, false, { me: mine })] : [];
+      if (!sub) return [];
+      const person = describe(sub, card, false, { me: mine });
+      // Never leak the real avatar URL in HTML before the viewer has unlocked Plus.
+      return [isPlus ? person : { ...person, avatarUrl: null }];
     })
     .sort((a, b) => b.closeness - a.closeness)
     .slice(0, 20);
@@ -263,6 +276,7 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
         closeness: person.closeness,
         sharedMusicCount: musicOverlap(card, sub.twin).tags.length,
         isSupporter: person.isSupporter,
+        hasAvatar: Boolean(person.avatarUrl),
       }));
 
   const lockedMusic: LockedClosestPreview[] = isPlus
@@ -272,11 +286,13 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
         musicScore: person.musicScore,
         sharedMusicCount: person.musicTags?.length ?? 1,
         isSupporter: person.isSupporter,
+        hasAvatar: Boolean(person.avatarUrl),
       }));
 
   return {
     state: "on",
     isPlus,
+    hideAvatar: Boolean(mine.hideAvatar),
     myCard: card,
     mySelf: { age: mine.self.age, sign: mine.self.sign },
     matches: matchViews,
@@ -315,6 +331,14 @@ export async function setClosestOptIn(userId: string, on: boolean): Promise<Resu
   await repo.setClosestOptIn(mine.id, on);
   // Turning it off takes you out of everyone's lists, including requests you sent or got.
   if (!on) await repo.deleteClosestPicksFor(mine.id);
+  return { ok: true };
+}
+
+export async function setHideAvatar(userId: string, hide: boolean): Promise<Result> {
+  const repo = getRepo();
+  const mine = await repo.getSubmissionByUser(userId);
+  if (!mine) return { ok: false, error: "Submit your twin card first." };
+  await repo.setHideAvatar(mine.id, hide);
   return { ok: true };
 }
 

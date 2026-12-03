@@ -17,6 +17,7 @@ import {
   getClosestView,
   pickClosest,
   setClosestOptIn,
+  setHideAvatar,
   unpickClosest,
 } from "@/server/closest";
 import { getRepo } from "@/server/repo";
@@ -39,7 +40,14 @@ beforeEach(() => {
 /** A card about someone else entirely, so nobody here is anyone's twin. */
 const elsewhere: TwinCard = { ...twinCard, age: 60, sign: "aries", city: ANTWERP, joinYear: null, joinMonth: null };
 
-async function addUser(userId: string, self: SelfDetails, twin: TwinCard, optIn = true, plus = false) {
+async function addUser(
+  userId: string,
+  self: SelfDetails,
+  twin: TwinCard,
+  optIn = true,
+  plus = false,
+  avatarUrl: string | null = `https://lh3.googleusercontent.com/a/${userId}`,
+) {
   const repo = getRepo();
   await repo.replaceContacts(userId, [{ platform: "instagram", handle: `${userId}.ig`, isPreferred: true }]);
   const sub = await repo.insertSubmission({
@@ -49,6 +57,7 @@ async function addUser(userId: string, self: SelfDetails, twin: TwinCard, optIn 
     editedFields: [],
     autoReveal: false,
     contactNote: null,
+    avatarUrl,
     ocrRaw: null,
   });
   if (plus) await repo.grantPlus({ userId, provider: "polar", providerOrderId: `ord-${userId}` });
@@ -294,5 +303,36 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(false);
     await repo.revokePlusByOrder("ord-demo-alex");
     expect(await repo.hasPlus("demo-alex")).toBe(false);
+  });
+
+  it("never leaks avatarUrl to unpaid viewers and respects hideAvatar opt-out", async () => {
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, false);
+    const alex = (await getRepo().getSubmissionByUser("demo-alex"))!;
+
+    // Plus user Alex sees Sam's avatar URL.
+    const alexView = await getClosestView("demo-alex");
+    if (alexView.state !== "on") throw new Error("expected on");
+    expect(alexView.people[0].avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-sam");
+
+    // When Alex picks free user Sam, Sam's Picked you card strips Alex's real avatar URL.
+    await pickClosest("demo-alex", sam.id);
+    const samView = await getClosestView("demo-sam");
+    if (samView.state !== "on") throw new Error("expected on");
+    expect(samView.pickedMe[0].id).toBe(alex.id);
+    expect(samView.pickedMe[0].avatarUrl).toBeNull();
+    expect(JSON.stringify(samView)).not.toContain("googleusercontent.com");
+
+    // Once Sam matches back, the revealed match includes Alex's avatar.
+    await pickClosest("demo-sam", alex.id);
+    const samMatched = await getClosestView("demo-sam");
+    if (samMatched.state !== "on") throw new Error("expected on");
+    expect(samMatched.matches[0].person.avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-alex");
+
+    // Turning on hideAvatar removes Alex's avatar immediately.
+    await setHideAvatar("demo-alex", true);
+    const afterHide = await getClosestView("demo-sam");
+    if (afterHide.state !== "on") throw new Error("expected on");
+    expect(afterHide.matches[0].person.avatarUrl).toBeNull();
   });
 });

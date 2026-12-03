@@ -14,7 +14,7 @@ import type {
 
 export type NewSubmission = Omit<
   Submission,
-  "id" | "createdAt" | "status" | "closestOptIn" | "selfChanges" | "plusUnlockedAt"
+  "id" | "createdAt" | "status" | "closestOptIn" | "selfChanges" | "plusUnlockedAt" | "hideAvatar"
 > & { ocrRaw: unknown };
 export type NewMatch = Omit<Match, "id" | "createdAt">;
 export type NewClosestMatch = Omit<ClosestMatch, "id" | "createdAt" | "status">;
@@ -53,6 +53,7 @@ export interface Repo {
   listSearchingSubmissions(): Promise<Submission[]>;
 
   setClosestOptIn(submissionId: string, on: boolean): Promise<void>;
+  setHideAvatar(submissionId: string, hide: boolean): Promise<void>;
   /** Searching, opted-in submissions (not the subject's) whose own age is within [minAge, maxAge]. */
   findClosestCandidates(subject: Submission, minAge: number, maxAge: number): Promise<Submission[]>;
   /** Searching, opted-in adult submissions sharing an artist, genre, or song with the subject's card. */

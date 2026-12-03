@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { closestOffAction, closestOnAction, demoUnlockPlusAction } from "@/app/actions";
+import { closestOffAction, closestOnAction, demoUnlockPlusAction, toggleHideAvatarAction } from "@/app/actions";
 import { ConfirmForm } from "@/components/ConfirmForm";
+import { ListenerAvatar } from "@/components/ListenerAvatar";
 import { Loading } from "@/components/Loading";
 import { NotTwinTag } from "@/components/NotTwinTag";
 import { SupporterBadge } from "@/components/SupporterBadge";
@@ -80,8 +81,9 @@ async function ClosestBody({
         <ul className="card flex flex-col gap-2 p-5 text-sm text-white/80">
           <li>• Turning this on is free — see how many listeners match your Wrapped card and music taste.</li>
           <li>
-            • Others only see your age, star sign and approximate distance to their card&rsquo;s place. Never your
-            city, name or contacts.
+            • Others see your Google profile picture (blurred until they unlock {PLUS_PLAN_NAME}; you can hide it any
+            time), age, star sign and approximate distance to their card&rsquo;s place. Never your city, name or
+            contacts.
           </li>
           <li>
             • If someone picks you, you can match back for free. Unlock {PLUS_PLAN_NAME} ({PLUS_PRICE_USD} one-time) to
@@ -140,8 +142,8 @@ async function ClosestBody({
             They&rsquo;d like to connect. Match back for free to reveal each other&rsquo;s contacts and Wrapped music.
           </p>
           <ul className="flex flex-col gap-2">
-            {view.pickedMe.map((person) => (
-              <PersonRow key={person.id} person={person} label="Match back" />
+            {view.pickedMe.map((person, idx) => (
+              <PersonRow key={person.id} person={person} label="Match back" blurAvatar={!view.isPlus} seed={idx} />
             ))}
           </ul>
         </div>
@@ -169,6 +171,12 @@ async function ClosestBody({
       <WrappedShareCard card={view.myCard} rarity={view.rarity} unlocked={view.isPlus} />
 
       <div className="flex flex-col gap-2 border-t border-line pt-5">
+        <form action={toggleHideAvatarAction}>
+          <input type="hidden" name="hide" value={view.hideAvatar ? "0" : "1"} />
+          <button className="pill pill-ghost w-full text-sm">
+            {view.hideAvatar ? "Show my Google profile picture" : "Hide my Google profile picture"}
+          </button>
+        </form>
         <ConfirmForm action={closestOffAction} message="Stop showing you to others? Your open requests are cancelled.">
           <button className="pill pill-ghost w-full text-sm">Stop showing me to others</button>
         </ConfirmForm>
@@ -216,28 +224,31 @@ function BlurredPaywall({
           {(previews.length > 0
             ? previews
             : [
-                { closeness: 94, sharedMusicCount: 2, isSupporter: true },
-                { closeness: 88, sharedMusicCount: 1, isSupporter: false },
-                { closeness: 82, sharedMusicCount: 2, isSupporter: false },
-                { closeness: 79, sharedMusicCount: 1, isSupporter: false },
+                { closeness: 94, sharedMusicCount: 2, isSupporter: true, hasAvatar: true },
+                { closeness: 88, sharedMusicCount: 1, isSupporter: false, hasAvatar: true },
+                { closeness: 82, sharedMusicCount: 2, isSupporter: false, hasAvatar: true },
+                { closeness: 79, sharedMusicCount: 1, isSupporter: false, hasAvatar: true },
               ]
           ).map((item, idx) => (
-            <li key={idx} className="card flex items-center justify-between gap-3 p-4 opacity-75">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="value text-lg">
-                    {isMusicPreview && item.musicScore !== undefined
-                      ? `${item.musicScore}% music fit`
-                      : `${item.closeness}% close`}
-                  </span>
-                  {item.sharedMusicCount > 0 && (
-                    <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[10px] font-bold text-lime">
-                      {item.sharedMusicCount} shared music {item.sharedMusicCount === 1 ? "tag" : "tags"}
+            <li key={idx} className="card flex items-center justify-between gap-3 p-4 opacity-80">
+              <div className="flex min-w-0 items-center gap-3">
+                <ListenerAvatar locked isSupporter={item.isSupporter} seed={idx} />
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="value text-lg">
+                      {isMusicPreview && item.musicScore !== undefined
+                        ? `${item.musicScore}% music fit`
+                        : `${item.closeness}% close`}
                     </span>
-                  )}
-                  {item.isSupporter && <SupporterBadge />}
+                    {item.sharedMusicCount > 0 && (
+                      <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[10px] font-bold text-lime">
+                        {item.sharedMusicCount} shared music {item.sharedMusicCount === 1 ? "tag" : "tags"}
+                      </span>
+                    )}
+                    {item.isSupporter && <SupporterBadge />}
+                  </div>
+                  <span className="text-sm text-white/80 blur-sm">Age 24 · Leo · within 25 km of your card</span>
                 </div>
-                <span className="text-sm text-white/80 blur-sm">Age 24 · Leo · within 25 km of your card</span>
               </div>
               <span className="pill pill-primary min-h-10 shrink-0 px-5 text-sm blur-[3px]">Match</span>
             </li>
@@ -314,22 +325,41 @@ function Heading({ card, isPlus }: { card: TwinCard; isPlus: boolean }) {
   );
 }
 
-function PersonRow({ person, label }: { person: ClosestPerson; label?: string }) {
+function PersonRow({
+  person,
+  label,
+  blurAvatar = false,
+  seed = 0,
+}: {
+  person: ClosestPerson;
+  label?: string;
+  blurAvatar?: boolean;
+  seed?: number;
+}) {
   return (
     <li className="card flex items-center justify-between gap-3 p-4">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="value text-lg">{person.closeness}% close</span>
-          <NotTwinTag />
-          {person.isSupporter && <SupporterBadge />}
+      <div className="flex min-w-0 items-center gap-3">
+        <ListenerAvatar
+          avatarUrl={person.avatarUrl}
+          locked={blurAvatar}
+          isSupporter={person.isSupporter}
+          seed={seed}
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="value text-lg">{person.closeness}% close</span>
+            <NotTwinTag />
+            {person.isSupporter && <SupporterBadge />}
+          </div>
+          <span className="text-sm text-white/80">
+            <span className={person.ageOk ? "text-lime" : undefined}>Age {person.age}</span> ·{" "}
+            <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> ·{" "}
+            {person.distance}
+          </span>
+          {person.youFit !== undefined && (
+            <span className="text-xs text-white/60">You fit their card {person.youFit}%</span>
+          )}
         </div>
-        <span className="text-sm text-white/80">
-          <span className={person.ageOk ? "text-lime" : undefined}>Age {person.age}</span> ·{" "}
-          <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> · {person.distance}
-        </span>
-        {person.youFit !== undefined && (
-          <span className="text-xs text-white/60">You fit their card {person.youFit}%</span>
-        )}
       </div>
       <PickButton personId={person.id} picked={person.picked} label={label} />
     </li>

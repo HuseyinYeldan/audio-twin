@@ -82,6 +82,8 @@ function toSubmission(row: Row): Submission {
     closestOptIn: Boolean(row.closest_opt_in),
     selfChanges: Number(row.self_changes ?? 0),
     plusUnlockedAt: s(row.plus_unlocked_at),
+    avatarUrl: s(row.avatar_url),
+    hideAvatar: Boolean(row.hide_avatar),
     createdAt: String(row.created_at),
   };
 }
@@ -187,6 +189,7 @@ export const supabaseRepo: Repo = {
           edited_fields: input.editedFields,
           auto_reveal: input.autoReveal,
           plus_unlocked_at: ent?.unlocked_at ?? null,
+          avatar_url: input.avatarUrl ?? null,
         })
         .select("*")
         .single(),
@@ -261,6 +264,10 @@ export const supabaseRepo: Repo = {
 
   async setClosestOptIn(id, on) {
     check(await db().from("submissions").update({ closest_opt_in: on, updated_at: new Date().toISOString() }).eq("id", id));
+  },
+
+  async setHideAvatar(id, hide) {
+    check(await db().from("submissions").update({ hide_avatar: hide, updated_at: new Date().toISOString() }).eq("id", id));
   },
 
   async findClosestCandidates(subject, minAge, maxAge) {

@@ -23,7 +23,7 @@ export async function submitTwinAction(payload: unknown): Promise<ActionResult> 
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Some details are missing." };
   }
   try {
-    return await service.createSubmission(user.id, parsed.data);
+    return await service.createSubmission(user.id, parsed.data, user.avatarUrl ?? null);
   } catch (error) {
     console.error(error);
     return { ok: false, error: "Something went wrong saving your details. Please try again." };
@@ -143,6 +143,12 @@ export async function closestOnAction(): Promise<void> {
 export async function closestOffAction(): Promise<void> {
   const user = await requireUser("/closest", STRICT);
   await closest.setClosestOptIn(user.id, false);
+  refresh();
+}
+
+export async function toggleHideAvatarAction(formData: FormData): Promise<void> {
+  const user = await requireUser("/closest", STRICT);
+  await closest.setHideAvatar(user.id, formData.get("hide") === "1");
   refresh();
 }
 

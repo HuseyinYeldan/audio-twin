@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ListenerAvatar } from "@/components/ListenerAvatar";
 import { NotTwinTag } from "@/components/NotTwinTag";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { signLabel } from "@/lib/text";
@@ -60,33 +61,36 @@ export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }:
         <ul className="flex flex-col gap-2">
           {list.map((person) => (
             <li key={`${tab}-${person.id}`} className="card flex items-center justify-between gap-3 p-4">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="value text-lg">
-                    {tab === "music" && person.musicScore !== undefined
-                      ? `${person.musicScore}% music fit`
-                      : `${person.closeness}% close`}
-                  </span>
-                  <NotTwinTag />
-                  {person.isSupporter && <SupporterBadge />}
-                </div>
-                <span className="text-sm text-white/80">
-                  <span className={person.ageOk ? "text-lime" : undefined}>Age {person.age}</span> ·{" "}
-                  <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> ·{" "}
-                  {person.distance}
-                </span>
-                {tab === "music" && person.musicTags && person.musicTags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {person.musicTags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-lime/35 bg-lime/10 px-2.5 py-0.5 text-[11px] font-semibold text-lime"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+              <div className="flex min-w-0 items-center gap-3">
+                <ListenerAvatar avatarUrl={person.avatarUrl} isSupporter={person.isSupporter} />
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="value text-lg">
+                      {tab === "music" && person.musicScore !== undefined
+                        ? `${person.musicScore}% music fit`
+                        : `${person.closeness}% close`}
+                    </span>
+                    <NotTwinTag />
+                    {person.isSupporter && <SupporterBadge />}
                   </div>
-                )}
+                  <span className="text-sm text-white/80">
+                    <span className={person.ageOk ? "text-lime" : undefined}>Age {person.age}</span> ·{" "}
+                    <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> ·{" "}
+                    {person.distance}
+                  </span>
+                  {tab === "music" && person.musicTags && person.musicTags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {person.musicTags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-lime/35 bg-lime/10 px-2.5 py-0.5 text-[11px] font-semibold text-lime"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
               <PickButton personId={person.id} picked={person.picked} />
             </li>

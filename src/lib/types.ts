@@ -88,6 +88,10 @@ export interface Submission {
   selfChanges: number;
   /** Set when the user has unlocked TwinFinder Plus (used for Supporter badge & limits). */
   plusUnlockedAt?: string | null;
+  /** Google account profile photo URL shown on Closest listener cards (unless hidden). */
+  avatarUrl?: string | null;
+  /** Opt-out flag: hides the user's Google profile picture on Closest listener cards. */
+  hideAvatar?: boolean;
   createdAt: string;
 }
 

@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { endClosestMatchAction, reportClosestMatchAction } from "@/app/actions";
+import { ListenerAvatar } from "@/components/ListenerAvatar";
 import { NotTwinTag } from "@/components/NotTwinTag";
+import { SupporterBadge } from "@/components/SupporterBadge";
 import type { CardMusic } from "@/lib/closest";
 import { listenTimeLabel, signLabel } from "@/lib/text";
 import type { ClosestMatchView } from "@/server/closest";
@@ -20,13 +22,19 @@ export function ClosestMatchCard({ match }: { match: ClosestMatchView }) {
 
   return (
     <li className="card flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">You both picked each other</span>
-        <NotTwinTag />
+      <div className="flex items-center gap-3">
+        <ListenerAvatar avatarUrl={person.avatarUrl} isSupporter={person.isSupporter} />
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">You both picked each other</span>
+            <NotTwinTag />
+            {person.isSupporter && <SupporterBadge />}
+          </div>
+          <p className="text-sm text-white/70">
+            {person.age} · {signLabel(person.sign)} · {person.distance}
+          </p>
+        </div>
       </div>
-      <p className="-mt-2 text-sm text-white/70">
-        {person.age} · {signLabel(person.sign)} · {person.distance}
-      </p>
 
       {/* Picking can start from either side, so say how close it is both ways. */}
       <dl className="grid grid-cols-2 gap-2">

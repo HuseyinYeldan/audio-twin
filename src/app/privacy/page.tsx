@@ -22,8 +22,9 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Your account:</strong> the ID and email from Google sign-in, used only to keep your data yours and to
-          manage any {PLUS_PLAN_NAME} access linked to your account.
+          <strong>Your account:</strong> the ID, email, and Google profile picture URL from Google sign-in, used to
+          keep your data yours, manage any {PLUS_PLAN_NAME} access, and optionally display your avatar on Closest
+          listener cards.
         </li>
         <li>
           <strong>Your twin card:</strong> what Wrapped told you about your twin (location, age, star sign, listening
@@ -44,13 +45,15 @@ export default function PrivacyPage() {
 
       <h2>Who can see what</h2>
       <ul>
-        <li>Nobody can browse or search other users&rsquo; profiles, photos, or handles.</li>
+        <li>Nobody can browse or search other users&rsquo; full profiles or contact handles.</li>
         <li>
           <strong>Closest listeners (optional, youth-safety minimum age of 18):</strong> {APP_NAME} is a music-taste
-          companion utility with no user photos, personal bios, or in-app messaging. If you opt in to Closest
-          listeners, you&rsquo;re listed only for other opted-in listeners aged 18 and over whose Wrapped card comes
-          close to yours. They see only your age, star sign, and approximate distance to the place on their card &mdash;
-          never your city, name, or contacts. Turn it off any time to leave every list.
+          companion utility with no personal bios or in-app messaging. If you opt in to Closest listeners, you&rsquo;re
+          listed only for other opted-in listeners aged 18 and over whose Wrapped card or music taste comes close to
+          yours. They see your age, star sign, approximate distance to the place on their card, and your Google account
+          profile picture (blurred for free viewers, shown unblurred to {PLUS_PLAN_NAME} holders and mutual matches)
+          &mdash; never your city, full name, email, or contacts. You can hide your profile picture or turn off Closest
+          listeners at any time on the Closest page.
         </li>
         <li>
           Your chosen social handle and note are shown only to <strong>mutual matches</strong>: your audio twin (after a

@@ -10,6 +10,16 @@ export interface AppUser {
   demo: boolean;
   /** Shown in the header: email for real users, the demo name otherwise. */
   label: string;
+  /** Google profile picture URL (https only), if present on the auth account. */
+  avatarUrl?: string | null;
+}
+
+function readAvatarUrl(meta: unknown): string | null {
+  if (!meta || typeof meta !== "object") return null;
+  const m = meta as Record<string, unknown>;
+  const raw = typeof m.avatar_url === "string" ? m.avatar_url : typeof m.picture === "string" ? m.picture : null;
+  const trimmed = raw?.trim();
+  return trimmed && trimmed.startsWith("https://") && trimmed.length <= 2048 ? trimmed : null;
 }
 
 export const DEMO_COOKIE = "tf_demo_user";
@@ -33,7 +43,12 @@ const getUserFromClaims = cache(async (): Promise<AppUser | null> => {
     const { data } = await supabase.auth.getClaims();
     const claims = data?.claims;
     if (!claims?.sub) return null;
-    return { id: claims.sub, demo: false, label: typeof claims.email === "string" && claims.email ? claims.email : "Signed in" };
+    return {
+      id: claims.sub,
+      demo: false,
+      label: typeof claims.email === "string" && claims.email ? claims.email : "Signed in",
+      avatarUrl: readAvatarUrl(claims.user_metadata),
+    };
   }
   return getDemoUser();
 });
@@ -42,7 +57,14 @@ const getVerifiedUser = cache(async (): Promise<AppUser | null> => {
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const { data } = await supabase.auth.getUser();
-    return data.user ? { id: data.user.id, demo: false, label: data.user.email ?? "Signed in" } : null;
+    return data.user
+      ? {
+          id: data.user.id,
+          demo: false,
+          label: data.user.email ?? "Signed in",
+          avatarUrl: readAvatarUrl(data.user.user_metadata),
+        }
+      : null;
   }
   return getDemoUser();
 });

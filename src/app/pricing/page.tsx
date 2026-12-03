@@ -172,10 +172,11 @@ export default function PricingPage() {
         <h2 className="display text-xl text-white">About {APP_NAME}</h2>
         <p>
           {APP_NAME} is a music-taste analytics and Spotify Wrapped companion web app for listeners aged 13 and over,
-          operated by <strong className="text-white">{OPERATOR_NAME}</strong>. There are no user photos, personal
-          bios, swiping, or in-app messaging &mdash; only Wrapped music card comparisons, taste rarity analytics, and
-          opt-in social handle exchange on a mutual match. {APP_NAME} is an independent project and is not affiliated
-          with or endorsed by Spotify.
+          operated by <strong className="text-white">{OPERATOR_NAME}</strong>. There are no uploaded photo galleries,
+          personal bios, swiping, or in-app messaging &mdash; only Wrapped music card comparisons, taste rarity
+          analytics, Google account avatars on optional Closest listener cards (hideable at any time), and opt-in
+          social handle exchange on a mutual match. {APP_NAME} is an independent project and is not affiliated with or
+          endorsed by Spotify.
         </p>
       </section>
 

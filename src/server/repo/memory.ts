@@ -94,6 +94,8 @@ export const memoryRepo: Repo = {
       closestOptIn: false,
       selfChanges: 0,
       plusUnlockedAt: ent && !ent.revokedAt ? ent.unlockedAt : null,
+      avatarUrl: rest.avatarUrl ?? null,
+      hideAvatar: false,
       createdAt: new Date().toISOString(),
     };
     state.submissions.set(sub.id, sub);
@@ -136,6 +138,11 @@ export const memoryRepo: Repo = {
   async setClosestOptIn(id, on) {
     const sub = state.submissions.get(id);
     if (sub) sub.closestOptIn = on;
+  },
+
+  async setHideAvatar(id, hide) {
+    const sub = state.submissions.get(id);
+    if (sub) sub.hideAvatar = hide;
   },
 
   async findClosestCandidates(subject, minAge, maxAge) {

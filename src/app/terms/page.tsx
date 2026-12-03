@@ -31,8 +31,8 @@ export default function TermsPage() {
       <p>
         {APP_NAME} is a music-taste analytics and Spotify Wrapped companion utility for listeners aged 13 and over to
         parse their Spotify Wrapped audio twin cards, explore music-taste compatibility, and optionally connect with
-        their algorithmic Wrapped audio twin. {APP_NAME} is <strong>not a dating service</strong> and has no user
-        photos, personal bios, swiping, or in-app messaging.
+        their algorithmic Wrapped audio twin. {APP_NAME} is <strong>not a dating service</strong> and has no uploaded
+        photo galleries, personal bios, swiping, or in-app messaging.
       </p>
 
       <h2>Using {APP_NAME}</h2>
@@ -51,9 +51,11 @@ export default function TermsPage() {
       </p>
       <p>
         <strong>Closest listeners</strong> (marked &ldquo;Not Twin&rdquo;) is an optional music-compatibility feature
-        for people who want to see other opted-in listeners whose Wrapped cards come closest to theirs. Purely as a
-        youth-safety precaution, this optional feature is limited to listeners aged 18 and over. Social handles and
-        Wrapped music tastes are only shown when both listeners mutually choose to connect.
+        for people who want to see other opted-in listeners whose Wrapped cards or music taste come closest to theirs.
+        Purely as a youth-safety precaution, this optional feature is limited to listeners aged 18 and over. Opted-in
+        Closest cards display your Google account profile picture (blurred for free viewers; hideable at any time on
+        the Closest page), age, star sign, and approximate distance. Social handles and full Wrapped music tastes are
+        only shown when both listeners mutually choose to connect.
       </p>
 
       <h2>Pricing, billing &amp; Merchant of Record</h2>

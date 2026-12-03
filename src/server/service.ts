@@ -45,7 +45,11 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 // ---------------------------------------------------------------- submitting
 
-export async function createSubmission(userId: string, input: SubmissionInput): Promise<Result> {
+export async function createSubmission(
+  userId: string,
+  input: SubmissionInput,
+  avatarUrl: string | null = null,
+): Promise<Result> {
   const repo = getRepo();
   if (await repo.getSubmissionByUser(userId)) {
     return { ok: false, error: "You've already submitted. Delete your data in Settings to start over." };
@@ -90,6 +94,7 @@ export async function createSubmission(userId: string, input: SubmissionInput): 
     editedFields,
     autoReveal: input.autoRevealConsent && editedFields.length <= MAX_EDITS_FOR_AUTO_REVEAL,
     contactNote: input.contactNote || null,
+    avatarUrl,
     ocrRaw: { text: input.ocrText.slice(0, 5000), parsed },
   });
 
