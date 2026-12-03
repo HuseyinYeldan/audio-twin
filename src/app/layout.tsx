@@ -2,16 +2,37 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Unbounded } from "next/font/google";
 import { Background } from "@/components/Background";
 import { DemoBanner, Footer, Header } from "@/components/Chrome";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
 import "./globals.css";
 
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
 
+const HOME_TITLE = `${APP_NAME}: find your Spotify Wrapped audio twin`;
+
 export const metadata: Metadata = {
-  title: `${APP_NAME}: find your Wrapped audio twin`,
-  description:
-    "Wrapped told you your audio twin is out there. Upload your twin card, and when your twin does too, we connect you.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: HOME_TITLE, template: `%s · ${APP_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: APP_NAME,
+  keywords: [
+    "audio twin",
+    "Spotify audio twin",
+    "Wrapped audio twin",
+    "find my audio twin",
+    "Spotify Wrapped",
+    "music twin",
+  ],
+  // Canonical URLs are set per public page: one here would point every page at the home page.
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: { card: "summary_large_image", title: HOME_TITLE, description: SITE_DESCRIPTION },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

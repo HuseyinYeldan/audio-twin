@@ -15,11 +15,13 @@ import { useSyncExternalStore } from "react";
  */
 export function UserNav() {
   // Re-read the cookie after each navigation (signing out lands on "/").
-  usePathname();
+  const pathname = usePathname();
   const signedIn = useSyncExternalStore(subscribe, hasSessionCookie, () => null);
 
   if (signedIn === null) return <span className="h-9 w-20" />;
   if (!signedIn) {
+    // The sign-in page is already the sign-in button.
+    if (pathname === "/signin") return <span className="h-9 w-20" />;
     return (
       <Link href="/signin" className="pill pill-secondary min-h-9 px-4 text-sm">
         Sign in

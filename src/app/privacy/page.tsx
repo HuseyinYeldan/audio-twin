@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 import { APP_NAME } from "@/lib/constants";
 
-export const metadata = { title: `Privacy · ${APP_NAME}` };
+export const metadata: Metadata = {
+  title: "Privacy",
+  description: `How ${APP_NAME} handles your data: what we keep, who can see it, and how to delete it.`,
+  alternates: { canonical: "/privacy" },
+  openGraph: { title: `Privacy · ${APP_NAME}`, url: "/privacy" },
+};
 
 // Plain-language draft. Have it reviewed before launch (PLAN.md §6).
 export default function PrivacyPage() {

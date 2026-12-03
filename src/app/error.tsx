@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 /**
- * Shown when a page fails, usually because the database is overloaded. Says so
- * plainly and asks people to wait, rather than hammer reload (which makes it worse).
+ * Shown when a page fails to load. A short pause before retrying, so a
+ * frustrated double tap doesn't fire twice.
  */
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   const [waiting, setWaiting] = useState(false);
@@ -15,20 +15,19 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
       <div className="glow-ring size-20 text-3xl" aria-hidden>
         🎧
       </div>
-      <h1 className="display text-2xl">We&rsquo;re very busy right now</h1>
+      <h1 className="display text-2xl">Something went wrong</h1>
       <p className="text-sm leading-relaxed text-white/70">
-        Lots of people are looking for their twin at once and our database can&rsquo;t keep up. Your card and matches
-        are safe. Please wait a minute, then try again.
+        That page didn&rsquo;t load. Your card and matches are safe. Try again, and if it keeps happening, come back in a
+        few minutes.
       </p>
       <button
         disabled={waiting}
         onClick={() => {
-          // A short pause, so a frustrated tap doesn't add to the queue straight away.
           setWaiting(true);
           setTimeout(() => {
             setWaiting(false);
             retry();
-          }, 3000);
+          }, 1000);
         }}
         className="pill pill-primary min-w-48 disabled:opacity-50"
       >

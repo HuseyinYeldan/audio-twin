@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
+import { APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "/" },
+};
 
 const STEPS = [
   {
@@ -15,6 +22,50 @@ const STEPS = [
     body: "When your twin signs up too, we match you. Your handles are only ever shown to your match, never to anyone browsing.",
   },
 ];
+
+/** Answers people search for. Shown on the page and given to search engines as an FAQ. */
+const FAQ = [
+  {
+    q: "What is a Spotify Wrapped audio twin?",
+    a: "Wrapped tells you there's a listener out there whose taste is close to yours, with a few clues about them: their age, star sign, roughly where they live and how your music connects. It doesn't tell you who they are.",
+  },
+  {
+    q: "How do I find my audio twin?",
+    a: `Upload the two audio twin screenshots from your Wrapped and add a few details about yourself. When your twin does the same on ${APP_NAME}, your details fit their card, theirs fit yours, and we match you.`,
+  },
+  {
+    q: "What if my twin hasn't signed up yet?",
+    a: "Your card keeps searching, and we match you as soon as they join. Sharing the site helps your twin find it.",
+  },
+  {
+    q: "Is it private?",
+    a: "Your screenshots are read on your phone and never uploaded. We keep your age and star sign, not your birthday. Your handles are only shown to your match, and you can delete everything at any time.",
+  },
+  {
+    q: "Is it free? Is it made by Spotify?",
+    a: `It's free. ${APP_NAME} is a fan project and isn't affiliated with or endorsed by Spotify.`,
+  },
+];
+
+/** Structured data: what the site is, plus the FAQ, for search results. */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: APP_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "SocialNetworkingApplication",
+      operatingSystem: "Any",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+    },
+  ],
+};
 
 export default function Home() {
   return (
@@ -65,6 +116,29 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      <section className="mb-6 flex w-full max-w-3xl flex-col gap-3" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="display px-1 text-xl">
+          Questions
+        </h2>
+        {FAQ.map(({ q, a }) => (
+          <details key={q} className="card group p-5 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+              {q}
+              <span className="text-lime transition-transform group-open:rotate-45" aria-hidden>
+                +
+              </span>
+            </summary>
+            <p className="mt-3 text-sm leading-relaxed text-white/70">{a}</p>
+          </details>
+        ))}
+      </section>
+
+      <script
+        type="application/ld+json"
+        // Our own constants, and "<" is escaped anyway so the JSON can never close the tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
+      />
     </div>
   );
 }

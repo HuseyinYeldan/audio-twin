@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -15,6 +16,9 @@ import type { ClosestSummary } from "@/server/closest";
 import { getStatusView } from "@/server/service";
 import { MatchReveal } from "./MatchReveal";
 import { ShareButton } from "./ShareButton";
+
+// Personal pages: nothing for search engines here, but follow links back out.
+export const metadata: Metadata = { title: "Your twin", robots: { index: false, follow: true } };
 
 export default function StatusPage() {
   return (

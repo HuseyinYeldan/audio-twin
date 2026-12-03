@@ -7,7 +7,6 @@ import { closestOffAction, closestOnAction } from "@/app/actions";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { Loading } from "@/components/Loading";
 import { NotTwinTag } from "@/components/NotTwinTag";
-import { APP_NAME } from "@/lib/constants";
 import { CLOSEST_MIN_AGE } from "@/lib/closest";
 import { cityLabel, signLabel } from "@/lib/text";
 import type { TwinCard } from "@/lib/types";
@@ -16,7 +15,7 @@ import { getClosestView, type ClosestPerson } from "@/server/closest";
 import { ClosestMatchCard } from "./ClosestMatchCard";
 import { PickButton } from "./PickButton";
 
-export const metadata: Metadata = { title: `Closest users · ${APP_NAME}` };
+export const metadata: Metadata = { title: "Closest users", robots: { index: false, follow: true } };
 
 export default function ClosestPage() {
   return (

@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 import { APP_NAME } from "@/lib/constants";
 
-export const metadata = { title: `Terms · ${APP_NAME}` };
+export const metadata: Metadata = {
+  title: "Terms",
+  description: `The rules for using ${APP_NAME}, a free fan project for finding your Wrapped audio twin.`,
+  alternates: { canonical: "/terms" },
+  openGraph: { title: `Terms · ${APP_NAME}`, url: "/terms" },
+};
 
 // Plain-language draft. Have it reviewed before launch.
 export default function TermsPage() {

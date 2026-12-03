@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/actions";
@@ -7,6 +8,9 @@ import { getContactsView, getSelfDetailsView } from "@/server/service";
 import { DeleteDataButton } from "./DeleteDataButton";
 import { EditContacts } from "./EditContacts";
 import { EditDetails } from "./EditDetails";
+
+// Personal pages: nothing for search engines here, but follow links back out.
+export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: true } };
 
 export default function SettingsPage() {
   return (

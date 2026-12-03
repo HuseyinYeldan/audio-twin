@@ -42,7 +42,7 @@ export function createSupabaseAdminClient() {
 /**
  * When the database is overloaded a query can hang for minutes, holding the
  * page (and a server slot) the whole time. Give up after 30 s instead, so the
- * person sees the "we're busy" page and nothing piles up behind it.
+ * person sees the "something went wrong" page and nothing piles up behind it.
  */
 const QUERY_TIMEOUT_MS = 30_000;
 

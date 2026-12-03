@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { demoSignInAction } from "@/app/actions";
@@ -6,6 +7,9 @@ import { LogoMark } from "@/components/Logo";
 import { isDemoMode } from "@/lib/env";
 import { DEMO_USERS, getUser, safeNext } from "@/server/auth";
 import { GoogleButton } from "./GoogleButton";
+
+// Personal pages: nothing for search engines here, but follow links back out.
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 export default function SignInPage({ searchParams }: PageProps<"/signin">) {
   return (
@@ -51,7 +55,7 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/signi
     <div className="flex w-full flex-col gap-3">
       {failed && (
         <p className="text-sm text-coral">
-          Sign-in didn&rsquo;t go through. We&rsquo;re very busy right now: wait a minute, then try once more.
+          Sign-in didn&rsquo;t go through. Please try again.
         </p>
       )}
       <GoogleButton next={next} />
