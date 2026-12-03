@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // Plain-language draft. Have it reviewed before launch (PLAN.md §6).
 export default function PrivacyPage() {
   return (
-    <Prose title="Privacy Policy" updated="2 December 2026">
+    <Prose title="Privacy Policy" updated="3 December 2026">
       <p>
         {APP_NAME} helps people who got the same &ldquo;audio twin&rdquo; in their Wrapped find each other. This page
         explains what we collect, why, and who can see it.
@@ -56,7 +56,37 @@ export default function PrivacyPage() {
           listening age) and when you usually listen.
         </li>
         <li>Your match never sees your birthday, exact city, email or account details.</li>
-        <li>We don&rsquo;t sell data, show ads, or share data with Spotify or anyone else.</li>
+        <li>We don&rsquo;t sell your data or share your card, contacts or matches with Spotify, advertisers or anyone else.</li>
+      </ul>
+
+      <h2>Ads</h2>
+      <p>
+        We show ads from Google AdSense to keep {APP_NAME} free. Ads never see your twin card, contacts, matches or
+        account: Google only sees that a page of this site was visited, like on any site with ads.
+      </p>
+      <ul>
+        <li>
+          Google and its partners use cookies to show ads based on your visits to this and other sites. See{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">
+            how Google uses information from sites that use its services
+          </a>
+          .
+        </li>
+        <li>
+          You can turn off personalised ads in{" "}
+          <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">
+            Google&rsquo;s ad settings
+          </a>
+          , or opt out of other ad companies&rsquo; cookies at{" "}
+          <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">
+            aboutads.info
+          </a>
+          .
+        </li>
+        <li>
+          In the EU, UK and Switzerland you&rsquo;re asked first: ad cookies are only used if you agree, and you can
+          change your mind from the &ldquo;Privacy and cookie settings&rdquo; link the message leaves on the page.
+        </li>
       </ul>
 
       <h2>Your consent and choices</h2>

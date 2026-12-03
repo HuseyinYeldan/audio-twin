@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Unbounded } from "next/font/google";
 import { Background } from "@/components/Background";
 import { DemoBanner, Footer, Header } from "@/components/Chrome";
-import { APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
+import { ADSENSE_CLIENT, APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
 import "./globals.css";
 
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
@@ -33,8 +33,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: HOME_TITLE, description: SITE_DESCRIPTION },
   formatDetection: { telephone: false },
-  // Proves to Google AdSense that we own the site. Loads nothing by itself.
-  other: { "google-adsense-account": "ca-pub-5450084882611529" },
+  // Proves to Google AdSense that we own the site.
+  other: { "google-adsense-account": ADSENSE_CLIENT },
 };
 
 export const viewport: Viewport = {
@@ -45,6 +45,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${unbounded.variable} ${dmSans.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        {/* Google AdSense: Auto ads, placed by Google, and Google's own consent
+            message for the EU, UK and Switzerland (both set up in AdSense).
+            React moves an async script into <head>, where AdSense wants it. */}
+        <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossOrigin="anonymous" />
         <Background />
         <DemoBanner />
         <Header />

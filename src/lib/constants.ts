@@ -43,3 +43,6 @@ export const MONTHS = [
   "November",
   "December",
 ] as const;
+
+/** Google AdSense publisher ID: the site-ownership tag, the ad script and /ads.txt. */
+export const ADSENSE_CLIENT = "ca-pub-5450084882611529";
