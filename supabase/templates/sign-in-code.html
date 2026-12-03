@@ -1,0 +1,36 @@
+<!-- Paste into Supabase: Authentication → Emails → Templates, in BOTH "Magic link" and "Confirm signup".
+     Subject: Your TwinFinder code: {{ .Token }} -->
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:0;background:#0b0b0c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0c;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:420px;background:#151517;border-radius:20px;padding:32px 28px;">
+            <tr>
+              <td style="color:#d7f57a;font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">TwinFinder</td>
+            </tr>
+            <tr>
+              <td style="padding-top:16px;color:#ffffff;font-size:22px;font-weight:700;line-height:1.3;">Your sign-in code</td>
+            </tr>
+            <tr>
+              <td style="padding-top:20px;">
+                <div style="background:#0b0b0c;border:1px solid #2a2a2e;border-radius:14px;padding:18px 0;text-align:center;color:#d7f57a;font-size:34px;font-weight:700;letter-spacing:0.3em;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">{{ .Token }}</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top:20px;color:#b9b9c0;font-size:14px;line-height:1.5;">
+                Type this code on audio-twins.app to sign in. It works once and expires in an hour.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-top:16px;color:#7d7d86;font-size:12px;line-height:1.5;">
+                Didn&rsquo;t ask for it? Ignore this email: nobody can sign in without the code. We never send newsletters.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
