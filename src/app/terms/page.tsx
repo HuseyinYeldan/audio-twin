@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Prose } from "@/components/Prose";
+import { pageMetadata } from "@/lib/seo";
 import {
   APP_NAME,
   CONTACT_EMAIL,
@@ -8,12 +9,11 @@ import {
   OPERATOR_NAME,
 } from "@/lib/constants";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms of Service",
   description: `Terms of Service for ${APP_NAME}, a Spotify Wrapped music-taste analytics and audio twin utility operated by ${OPERATOR_NAME}.`,
-  alternates: { canonical: "/terms" },
-  openGraph: { title: `Terms of Service · ${APP_NAME}`, url: "/terms" },
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

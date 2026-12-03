@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Prose } from "@/components/Prose";
+import { pageMetadata } from "@/lib/seo";
 import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME } from "@/lib/constants";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
   description: `How ${APP_NAME} (operated by ${OPERATOR_NAME}) handles your data: what we keep, who can see it, and how to delete it.`,
-  alternates: { canonical: "/privacy" },
-  openGraph: { title: `Privacy Policy · ${APP_NAME}`, url: "/privacy" },
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

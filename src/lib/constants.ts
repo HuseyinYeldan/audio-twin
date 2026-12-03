@@ -6,7 +6,7 @@ export const SITE_URL = "https://audio-twins.app";
 
 /** Shown in search results and share cards. Describing the feature by name is fine; the app's own name stays Spotify-free. */
 export const SITE_DESCRIPTION =
-  "Spotify Wrapped says your audio twin is out there. Upload your twin card and we match you with them when they sign up too. Free, private, takes a minute.";
+  "Find your Spotify audio twin. Upload the audio twin card from your Wrapped and we match you with your twin when they sign up too. Free, private, takes a minute.";
 
 export const WRAPPED_YEAR = 2026;
 

@@ -6,13 +6,20 @@ import {
   OPERATOR_NAME,
   SITE_DESCRIPTION,
   SITE_URL,
+  WRAPPED_YEAR,
 } from "@/lib/constants";
 import { GUIDES, guidePath } from "@/lib/guides";
+import { jsonLd, ORGANIZATION_LD, pageMetadata, SHARE_IMAGE_URL } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-  openGraph: { url: "/" },
-};
+/** Leads with what people type into Google: "Spotify audio twin", "audio twin finder". */
+const HOME_TITLE = `Find your Spotify audio twin · Wrapped ${WRAPPED_YEAR} audio twin finder`;
+
+export const metadata: Metadata = pageMetadata({
+  title: HOME_TITLE,
+  description: SITE_DESCRIPTION,
+  path: "/",
+  absoluteTitle: true,
+});
 
 const STEPS = [
   {
@@ -40,6 +47,10 @@ const FAQ = [
     a: `Upload the two audio twin screenshots from your Wrapped and add a few details about yourself. When your twin does the same on ${APP_NAME}, your details fit their card, theirs fit yours, and we match you.`,
   },
   {
+    q: "Can I message my audio twin on Spotify?",
+    a: `No. Wrapped doesn't show your twin's name or profile, and Spotify has no way to contact them. ${APP_NAME} is a way to find each other: when you've both uploaded your cards and both say yes, you each see the handles the other chose to share.`,
+  },
+  {
     q: "What if my twin hasn't signed up yet?",
     a: "Your card keeps searching, and we match you as soon as they join. Sharing the site helps your twin find it.",
   },
@@ -57,14 +68,30 @@ const FAQ = [
 const JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
+    ORGANIZATION_LD,
+    {
+      // The site's name in search results.
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: APP_NAME,
+      alternateName: ["Audio Twin Finder", "Audio Twins", "audio-twins.app"],
+      url: SITE_URL,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
     {
       "@type": "WebApplication",
       name: APP_NAME,
+      alternateName: "Audio Twin Finder",
       url: SITE_URL,
       description: SITE_DESCRIPTION,
+      image: SHARE_IMAGE_URL,
       applicationCategory: "MusicApplication",
       operatingSystem: "Any",
+      browserRequirements: "Requires a modern web browser",
+      isAccessibleForFree: true,
       offers: [{ "@type": "Offer", name: `${APP_NAME} Free`, price: "0", priceCurrency: "USD" }],
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
       "@type": "FAQPage",
@@ -100,14 +127,20 @@ export default function Home() {
       <section className="flex min-h-[calc(100dvh-5rem)] w-full flex-col items-center justify-center gap-8 pb-16 pt-6 text-center sm:gap-10">
         <TwinRings />
         <div className="flex animate-rise flex-col items-center gap-5 [animation-delay:200ms]">
-          <p className="text-balance text-lg text-lime sm:text-xl">Wrapped says your audio twin is out there.</p>
-          <h1 className="display text-[clamp(2.4rem,10.5vw,5.25rem)] leading-[0.98] tracking-[-0.035em]">
-            <span className="block">Let&rsquo;s actually</span>{" "}
-            <span className="block whitespace-nowrap text-lime">find them.</span>
+          {/* One heading, so search engines read the whole line: "Spotify Wrapped says your audio twin is out there.
+              Let's actually find them." It looks the same as a small line above a big one. */}
+          <h1 className="flex flex-col items-center gap-5">
+            <span className="text-balance text-lg text-lime sm:text-xl">
+              Spotify Wrapped says your audio twin is out there.
+            </span>{" "}
+            <span className="display text-[clamp(2.4rem,10.5vw,5.25rem)] leading-[0.98] tracking-[-0.035em]">
+              <span className="block">Let&rsquo;s actually</span>{" "}
+              <span className="block whitespace-nowrap text-lime">find them.</span>
+            </span>
           </h1>
           <p className="max-w-md text-base text-white/75 sm:text-lg">
-            Upload your twin card. When your twin uploads theirs, we match the two of you and show each other how to
-            say hi.
+            {APP_NAME} is a free audio twin finder. Upload your twin card. When your twin uploads theirs, we match the
+            two of you and show each other how to say hi.
           </p>
         </div>
         <div className="flex animate-rise flex-col items-center gap-3 [animation-delay:320ms]">
@@ -195,8 +228,7 @@ export default function Home() {
 
       <script
         type="application/ld+json"
-        // Our own constants, and "<" is escaped anyway so the JSON can never close the tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(JSON_LD) }}
       />
     </div>
   );

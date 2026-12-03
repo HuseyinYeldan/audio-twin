@@ -8,6 +8,7 @@ import "./globals.css";
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
 
+/** Fallback for pages without their own title; the home page sets its own. */
 const HOME_TITLE = `${APP_NAME}: find your Spotify Wrapped audio twin`;
 
 export const metadata: Metadata = {
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
   keywords: [
     "audio twin",
     "Spotify audio twin",
+    "Spotify audio twin finder",
+    "audio twin finder",
     "Wrapped audio twin",
+    "Spotify Wrapped audio twin",
     "find my audio twin",
     "Spotify Wrapped",
     "music twin",

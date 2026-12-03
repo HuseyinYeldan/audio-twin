@@ -1,33 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { APP_NAME, SITE_URL } from "@/lib/constants";
+import { SITE_URL } from "@/lib/constants";
 import { getGuide, GUIDES, guidePath } from "@/lib/guides";
+import { jsonLd, ORGANIZATION_LD, pageMetadata, SHARE_IMAGE_URL } from "@/lib/seo";
 
-/** Page metadata for a guide: its own title, description and canonical URL. */
+/** Page metadata for a guide: its own title, description, canonical URL and share card. */
 export function guideMetadata(slug: string): Metadata {
   const guide = getGuide(slug);
-  const path = guidePath(slug);
-  return {
-    title: guide.title,
-    description: guide.blurb,
-    alternates: { canonical: path },
-    openGraph: { type: "article", title: guide.title, description: guide.blurb, url: path },
-  };
+  return pageMetadata({ title: guide.title, description: guide.blurb, path: guidePath(slug), type: "article" });
 }
 
 /** A long-form guide: title, lede, the text, a way into the app and the other guides. */
 export function Guide({ slug, children }: { slug: string; children: ReactNode }) {
   const guide = getGuide(slug);
   const others = GUIDES.filter((g) => g.slug !== slug);
-  const jsonLd = {
+  const url = `${SITE_URL}${guidePath(slug)}`;
+  const structuredData = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: guide.title,
-    description: guide.blurb,
-    dateModified: guide.updatedIso,
-    mainEntityOfPage: `${SITE_URL}${guidePath(slug)}`,
-    publisher: { "@type": "Organization", name: APP_NAME, url: SITE_URL },
+    "@graph": [
+      ORGANIZATION_LD,
+      {
+        "@type": "Article",
+        headline: guide.title,
+        description: guide.blurb,
+        image: SHARE_IMAGE_URL,
+        datePublished: guide.publishedIso,
+        dateModified: guide.updatedIso,
+        inLanguage: "en",
+        mainEntityOfPage: url,
+        author: { "@id": `${SITE_URL}/#organization` },
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+      {
+        // Shown in search results as "audio-twins.app › Guides › …".
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Guides", item: `${SITE_URL}/guides` },
+          { "@type": "ListItem", position: 3, name: guide.title, item: url },
+        ],
+      },
+    ],
   };
 
   return (
@@ -63,8 +77,7 @@ export function Guide({ slug, children }: { slug: string; children: ReactNode })
 
       <script
         type="application/ld+json"
-        // Our own constants, and "<" is escaped anyway so the JSON can never close the tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
     </article>
   );

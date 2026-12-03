@@ -6,6 +6,8 @@ export interface GuideInfo {
   blurb: string;
   updated: string;
   updatedIso: string;
+  /** When the guide first went up, for search engines. */
+  publishedIso: string;
 }
 
 export const GUIDES: GuideInfo[] = [
@@ -16,6 +18,7 @@ export const GUIDES: GuideInfo[] = [
       "What the audio twin in your Wrapped actually tells you, what each clue on the two cards means, and what it doesn't say.",
     updated: "3 December 2026",
     updatedIso: "2026-12-03",
+    publishedIso: "2026-12-03",
   },
   {
     slug: "how-to-find-your-audio-twin",
@@ -24,6 +27,7 @@ export const GUIDES: GuideInfo[] = [
       "Where the twin cards are in Wrapped, how to screenshot them so they read cleanly, and which details have to be exactly right.",
     updated: "3 December 2026",
     updatedIso: "2026-12-03",
+    publishedIso: "2026-12-03",
   },
   {
     slug: "audio-twin-city",
@@ -32,6 +36,7 @@ export const GUIDES: GuideInfo[] = [
       "\"Close to\" isn't \"lives in\". Translated city names, missing towns and \"City\" in the name, and how to pick the right place.",
     updated: "3 December 2026",
     updatedIso: "2026-12-03",
+    publishedIso: "2026-12-03",
   },
 ];
 
