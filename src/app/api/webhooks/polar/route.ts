@@ -45,8 +45,13 @@ export async function POST(request: Request): Promise<Response> {
   switch (event.type) {
     case "order.paid": {
       const order = event.data;
+      const meta = order.metadata as Record<string, unknown> | undefined;
       const metaUserId =
-        order.metadata && typeof order.metadata.user_id === "string" ? order.metadata.user_id : null;
+        typeof meta?.user_id === "string"
+          ? meta.user_id
+          : typeof meta?.reference_id === "string"
+            ? meta.reference_id
+            : null;
       const userId = order.customer?.external_id ?? metaUserId;
       if (userId) {
         await repo.grantPlus({
@@ -58,7 +63,7 @@ export async function POST(request: Request): Promise<Response> {
           currency: order.currency ?? "usd",
         });
       } else {
-        console.warn("Polar order.paid webhook missing external_id / metadata.user_id:", order.id);
+        console.warn("Polar order.paid webhook missing external_id / metadata.user_id / reference_id:", order.id);
       }
       break;
     }

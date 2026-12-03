@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SITE_URL } from "@/lib/constants";
+import { POLAR_CHECKOUT_LINK, SITE_URL } from "@/lib/constants";
 import { isDemoMode, isPolarConfigured } from "@/lib/env";
 import { getUser } from "@/server/auth";
 import { getPolarClient, getPolarProductId } from "@/server/polar";
@@ -14,9 +14,21 @@ function requestOrigin(request: Request): string {
   return host ? `http://${host}` : SITE_URL;
 }
 
+function buildCheckoutLinkUrl(userId: string, email?: string): string {
+  const link = new URL(POLAR_CHECKOUT_LINK);
+  link.searchParams.set("reference_id", userId);
+  if (email) link.searchParams.set("customer_email", email);
+  link.searchParams.set("theme", "dark");
+  return link.toString();
+}
+
 /**
- * Creates a hosted Polar Checkout Session bound to the authenticated user's ID
- * (`external_customer_id`) and redirects to Polar's dark-themed checkout.
+ * Starts a Polar Checkout for the authenticated user:
+ * - If POLAR_ACCESS_TOKEN + POLAR_PRODUCT_ID are set, creates a Checkout Session
+ *   bound to `external_customer_id = user.id`.
+ * - Otherwise redirects straight to the live Polar Checkout Link with
+ *   `reference_id = user.id` (copied by Polar to `order.metadata.reference_id`
+ *   so `/api/webhooks/polar` unlocks Plus automatically).
  */
 export async function GET(request: Request): Promise<Response> {
   const origin = requestOrigin(request);
@@ -34,8 +46,10 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.redirect(`${origin}/closest`, 302);
   }
 
+  const email = user.label.includes("@") ? user.label : undefined;
+
   if (!isPolarConfigured()) {
-    return NextResponse.redirect(`${origin}/pricing?checkout=unavailable`, 302);
+    return NextResponse.redirect(buildCheckoutLinkUrl(user.id, email), 302);
   }
 
   const ipAddress =
@@ -48,9 +62,9 @@ export async function GET(request: Request): Promise<Response> {
     const checkout = await getPolarClient().checkouts.create({
       products: [getPolarProductId()],
       external_customer_id: user.id,
-      customer_email: user.label.includes("@") ? user.label : undefined,
+      customer_email: email,
       customer_ip_address: ipAddress,
-      metadata: { user_id: user.id },
+      metadata: { user_id: user.id, reference_id: user.id },
       success_url: `${origin}/closest?checkout_id={CHECKOUT_ID}`,
       return_url: `${origin}/closest`,
     });
@@ -59,7 +73,7 @@ export async function GET(request: Request): Promise<Response> {
     redirectUrl.searchParams.set("theme", "dark");
     return NextResponse.redirect(redirectUrl.toString(), 302);
   } catch (error) {
-    console.error("Polar checkout creation failed:", error);
-    return NextResponse.redirect(`${origin}/closest?checkout=error`, 302);
+    console.error("Polar checkout session failed, falling back to checkout link:", error);
+    return NextResponse.redirect(buildCheckoutLinkUrl(user.id, email), 302);
   }
 }

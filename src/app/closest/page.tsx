@@ -22,6 +22,7 @@ import { syncCheckoutSuccess } from "@/server/polar";
 import { ClosestMatchCard } from "./ClosestMatchCard";
 import { ClosestTabs } from "./ClosestTabs";
 import { PickButton } from "./PickButton";
+import { UnlockPoller } from "./UnlockPoller";
 
 export const metadata: Metadata = { title: "Closest listeners", robots: { index: false, follow: true } };
 
@@ -106,6 +107,8 @@ async function ClosestBody({
           </p>
         </div>
       )}
+
+      {Boolean(params.checkout_id) && !view.isPlus && <UnlockPoller />}
 
       {params.checkout === "error" && !view.isPlus && (
         <p className="card border-coral/60 p-4 text-sm text-coral">

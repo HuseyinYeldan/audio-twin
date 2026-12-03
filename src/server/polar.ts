@@ -35,8 +35,13 @@ export async function syncCheckoutSuccess(userId: string, checkoutId: string): P
 
   try {
     const checkout = await getPolarClient().checkouts.get(checkoutId);
+    const meta = checkout.metadata as Record<string, unknown> | undefined;
     const metaUserId =
-      checkout.metadata && typeof checkout.metadata.user_id === "string" ? checkout.metadata.user_id : null;
+      typeof meta?.user_id === "string"
+        ? meta.user_id
+        : typeof meta?.reference_id === "string"
+          ? meta.reference_id
+          : null;
     const owner = checkout.external_customer_id ?? metaUserId;
     if (owner !== userId) return false;
     if (checkout.status !== "succeeded") return false;
