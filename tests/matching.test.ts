@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildChecks,
   buildFirstMessage,
+  compareMusic,
   acceptsMatch,
   initialMatchStatus,
   listenTimeFit,
@@ -216,5 +217,25 @@ describe("connection-card signals", () => {
   it("ignores facts only one card shows", () => {
     const mine = submission(youSelf, { ...youCard, songTitle: "Paper Lanterns", songArtist: "June Harbor", songPlays: 49 });
     expect(scorePair(mine, submission(twinSelf, twinCard))?.score).toBe(100);
+  });
+});
+
+describe("compareMusic", () => {
+  it("shows their music next to mine and says what's the same", () => {
+    const theirs = { ...twinCard, artistA: "Velvet Coast", artistB: "Paper Moths", genre: "Dream pop", songTitle: "Glow", songArtist: "Mira", songPlays: 40 };
+    const rows = compareMusic(youCard, theirs);
+    const byLabel = Object.fromEntries(rows.map((r) => [r.label, r]));
+    // Artist hops read the same in either order.
+    expect(byLabel["Artist path"]).toMatchObject({ theirs: "Velvet Coast → Paper Moths", same: true });
+    expect(byLabel["Top genre"]).toMatchObject({ theirs: "Dream pop", yours: "Shoegaze", same: false });
+    expect(byLabel["Song on repeat"]).toMatchObject({ theirs: "Glow by Mira (40+ plays)", yours: null, same: null });
+    expect(byLabel["Listening age"]).toMatchObject({ theirs: "30s", same: true });
+    // Neither card has a shared-artist count, so that row is left out.
+    expect(byLabel["Top artists in common"]).toBeUndefined();
+  });
+
+  it("doesn't compare genres across languages", () => {
+    const rows = compareMusic(youCard, { ...twinCard, genre: "Shoegaze", lang: "de" });
+    expect(rows.find((r) => r.label === "Top genre")?.same).toBeNull();
   });
 });

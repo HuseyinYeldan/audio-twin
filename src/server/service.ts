@@ -9,17 +9,19 @@ import {
   MAX_SELF_CHANGES,
   WRAPPED_REFERENCE_DATE,
 } from "@/lib/constants";
-import { CLOSEST_MIN_AGE } from "@/lib/closest";
+import { CLOSEST_MIN_AGE, musicInCommon } from "@/lib/closest";
 import { contactDisplay, contactUrl, normalizeHandle, PLATFORMS, type Contact } from "@/lib/contacts";
 import {
   acceptsMatch,
   buildChecks,
   buildFirstMessage,
   compareDirection,
+  compareMusic,
   generateMatchCode,
   initialMatchStatus,
   pickBestCandidate,
   type MatchCheck,
+  type MusicRow,
 } from "@/lib/matching";
 import { computeEditedFields, parseTwinCardText } from "@/lib/ocr/parse";
 import type {
@@ -377,6 +379,10 @@ interface MatchBase {
   fit: "both" | "mine" | "theirs";
   score: number;
   checks: MatchCheck[];
+  /** The music on their Wrapped card next to mine, so I can tell whether it's really them. */
+  music: MusicRow[];
+  /** Artists (and the genre) both cards mention. */
+  inCommon: string[];
   myCard: TwinCard;
   closest: ClosestSummary;
 }
@@ -455,7 +461,10 @@ export async function getStatusView(userId: string): Promise<StatusView> {
     kind: match.kind,
     fit,
     score: match.score,
-    checks: fit === "theirs" ? buildChecks(other.twin, mine, false) : buildChecks(mine.twin, other, fit === "both"),
+    // Music is compared separately (MusicCompare), so the checks stick to who they are.
+    checks: fit === "theirs" ? buildChecks(other.twin, mine, false) : buildChecks(mine.twin, other, false),
+    music: compareMusic(mine.twin, other.twin),
+    inCommon: musicInCommon(mine.twin, other.twin),
     myCard: mine.twin,
     closest,
   };

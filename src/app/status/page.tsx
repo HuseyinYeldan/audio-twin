@@ -17,6 +17,7 @@ import { requireUser } from "@/server/auth";
 import type { ClosestSummary } from "@/server/closest";
 import { getStatusView } from "@/server/service";
 import { MatchReveal } from "./MatchReveal";
+import { MusicCompare } from "./MusicCompare";
 import { EqualsSponsor } from "./EqualsSponsor";
 import { PageisleSponsor } from "./PageisleSponsor";
 import { ShareButton } from "./ShareButton";
@@ -129,10 +130,11 @@ async function Status() {
               : view.fit === "mine"
                 ? "Their details fit your card, but their card may describe someone else."
                 : "Your details fit their Wrapped card, even though your own card points to someone else."}{" "}
-            Nothing is shared until you both say yes.
+            Contacts stay hidden until you both say yes.
           </p>
         </header>
         <Checks checks={view.checks} />
+        <MusicCompare rows={view.music} inCommon={view.inCommon} fit={view.fit} />
         {view.iAccepted ? (
           <p className="card p-5 text-center text-sm text-white/80">
             You said yes. Waiting for them to answer. This match expires on{" "}

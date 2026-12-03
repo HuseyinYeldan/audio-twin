@@ -274,6 +274,54 @@ export function buildChecks(viewerCard: TwinCard, other: Submission, includeShar
   return checks;
 }
 
+export interface MusicRow {
+  label: string;
+  theirs: string | null;
+  yours: string | null;
+  /** Whether both cards say the same; null when one side is missing or they can't be compared. */
+  same: boolean | null;
+}
+
+/**
+ * The music on both Wrapped cards, side by side, so someone can tell whether a
+ * possible twin really is theirs. Matching only checks age, sign, join date and
+ * place, so this is the part people check themselves.
+ */
+export function compareMusic(viewerCard: TwinCard, otherCard: TwinCard): MusicRow[] {
+  const shared = compareShared(viewerCard, otherCard);
+  const path = (c: TwinCard) => (c.artistA && c.artistB ? `${c.artistA} → ${c.artistB}` : null);
+  const song = (c: TwinCard) => {
+    if (!c.songTitle) return null;
+    const by = c.songArtist ? ` by ${c.songArtist}` : "";
+    const plays = c.songPlays ? ` (${c.songPlays}+ plays)` : "";
+    return `${c.songTitle}${by}${plays}`;
+  };
+  const count = (n: number | null) => (n === null ? null : String(n));
+  const decade = (n: number | null) => (n === null ? null : `${n}s`);
+  const rows: MusicRow[] = [
+    { label: "Artist path", theirs: path(otherCard), yours: path(viewerCard), same: toSame(shared.artists) },
+    { label: "Top genre", theirs: otherCard.genre, yours: viewerCard.genre, same: toSame(shared.genre) },
+    { label: "Song on repeat", theirs: song(otherCard), yours: song(viewerCard), same: toSame(shared.song) },
+    {
+      label: "Top artists in common",
+      theirs: count(otherCard.sharedArtistCount),
+      yours: count(viewerCard.sharedArtistCount),
+      same: toSame(shared.sharedArtists),
+    },
+    {
+      label: "Listening age",
+      theirs: decade(otherCard.listeningAgeDecade),
+      yours: decade(viewerCard.listeningAgeDecade),
+      same: toSame(shared.listeningAge),
+    },
+  ];
+  return rows.filter((row) => row.theirs !== null || row.yours !== null);
+}
+
+function toSame(value: number | null): boolean | null {
+  return value === null ? null : value > 0;
+}
+
 export function buildFirstMessage(card: TwinCard, code: string, appName: string): string {
   const extra = card.genre ?? (card.songTitle ? `“${card.songTitle}”` : null);
   const details = [card.artistA && card.artistB ? `${card.artistA} → ${card.artistB}` : null, extra]

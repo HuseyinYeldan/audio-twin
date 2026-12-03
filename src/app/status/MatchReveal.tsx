@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { declineMatchAction, feedbackAction, reportMatchAction } from "@/app/actions";
 import type { StatusView } from "@/server/service";
+import { MusicCompare } from "./MusicCompare";
 
 type Revealed = Extract<StatusView, { state: "revealed" }>;
 
@@ -92,6 +93,12 @@ export function MatchReveal({ view }: { view: Revealed }) {
           </button>
         </div>
       </div>
+
+      {view.music.length > 0 && (
+        <div className="animate-rise [animation-delay:1900ms]">
+          <MusicCompare rows={view.music} inCommon={view.inCommon} fit={view.fit} />
+        </div>
+      )}
 
       <details className="card animate-rise p-5 [animation-delay:2000ms]">
         <summary className="cursor-pointer font-semibold">Why we think it&rsquo;s them</summary>

@@ -61,6 +61,11 @@ export default function PrivacyPage() {
           you both mutually connect. A closest connection also sees the music on your Wrapped card (artists, genre,
           song, listening age) and when you usually listen.
         </li>
+        <li>
+          A possible audio twin sees the music on your Wrapped card (artist path, genre, song, listening age) next to
+          theirs, so they can tell whether you&rsquo;re really their twin before either of you says yes. Never your
+          contacts.
+        </li>
         <li>Your match never sees your birthday, exact city, email, or account details.</li>
         <li>We never sell your personal data or share your card, contacts, or matches with Spotify or advertisers.</li>
       </ul>
