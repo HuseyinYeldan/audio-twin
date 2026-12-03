@@ -17,6 +17,7 @@ import { requireUser } from "@/server/auth";
 import type { ClosestSummary } from "@/server/closest";
 import { getStatusView } from "@/server/service";
 import { MatchReveal } from "./MatchReveal";
+import { EqualsSponsor } from "./EqualsSponsor";
 import { PageisleSponsor } from "./PageisleSponsor";
 import { ShareButton } from "./ShareButton";
 
@@ -85,6 +86,7 @@ async function Status() {
 
         {/* High-intent entry moved right to the top with animated green film-grain styling */}
         <ClosestEntry closest={view.closest} />
+        <EqualsSponsor />
 
         <div className="flex w-full flex-col items-center gap-3 pt-1">
           <p className="text-sm text-white/70">Your twin needs to find this app too. Spread the word.</p>
@@ -150,6 +152,7 @@ async function Status() {
           </div>
         )}
         {view.closest.on && <ClosestEntry closest={view.closest} />}
+        <EqualsSponsor />
         <PageisleSponsor />
       </section>
     );
@@ -159,7 +162,8 @@ async function Status() {
     <>
       <MatchReveal view={view} />
       {view.closest.on && <ClosestEntry closest={view.closest} />}
-      <PageisleSponsor className="mt-6" />
+      <EqualsSponsor className="mt-6" />
+      <PageisleSponsor className="mt-4" />
     </>
   );
 }
