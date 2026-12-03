@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TwinRings } from "@/components/TwinRings";
 import { APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
+import { GUIDES, guidePath } from "@/lib/guides";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -160,6 +161,22 @@ export default function Home() {
             <p className="mt-3 text-sm leading-relaxed text-white/70">{a}</p>
           </details>
         ))}
+      </section>
+
+      <section className="mt-12 flex w-full max-w-3xl flex-col gap-4" aria-labelledby="guides-heading">
+        <h2 id="guides-heading" className="display text-center text-2xl sm:text-3xl">
+          Guides
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {GUIDES.map((g) => (
+            <li key={g.slug}>
+              <Link href={guidePath(g.slug)} className="card flex h-full flex-col gap-2 p-5 transition-colors hover:border-lime/40">
+                <span className="font-semibold leading-snug">{g.title}</span>
+                <span className="mt-auto text-sm font-semibold text-lime">Read →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="flex w-full flex-col items-center gap-5 py-16 text-center">

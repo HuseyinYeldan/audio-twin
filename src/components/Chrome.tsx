@@ -79,6 +79,9 @@ export function Footer() {
           (CC BY 4.0).
         </p>
         <div className="flex gap-2">
+          <Link href="/guides" className="inline-flex min-h-10 items-center px-1 hover:text-white">
+            Guides
+          </Link>
           <Link href="/privacy" className="inline-flex min-h-10 items-center px-1 hover:text-white">
             Privacy
           </Link>
