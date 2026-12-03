@@ -1,23 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { APP_NAME, PLUS_PLAN_NAME, PLUS_PRICE_USD } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 import { cityLabel, signLabel } from "@/lib/text";
 import type { TasteRarity, TwinCard } from "@/lib/types";
 
 interface Props {
   card: TwinCard;
   rarity?: TasteRarity;
-  unlocked: boolean;
-  checkoutHref?: string;
 }
 
 /**
  * Generates a crisp 1080x1920 (9:16) Wrapped-style "Looking for my audio twin"
- * Instagram Story / TikTok PNG right in the browser ($0 server cost).
+ * Instagram Story / TikTok PNG right in the browser ($0 server cost, free for all).
  */
-export function WrappedShareCard({ card, rarity, unlocked, checkoutHref = "/api/checkout/polar" }: Props) {
+export function WrappedShareCard({ card, rarity }: Props) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
@@ -64,28 +61,22 @@ export function WrappedShareCard({ card, rarity, unlocked, checkoutHref = "/api/
         <div className="flex flex-col gap-0.5">
           <span className="font-semibold text-white">9:16 Wrapped Story Card</span>
           <span className="text-xs text-white/70">
-            High-res 1080×1920 PNG ready for Instagram Stories &amp; TikTok.
+            Free 1080×1920 PNG ready for Instagram Stories &amp; TikTok.
           </span>
         </div>
-        <span className="shrink-0 rounded-full bg-lime/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime">
-          {unlocked ? "HD Ready" : "Plus"}
+        <span className="shrink-0 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime">
+          Free
         </span>
       </div>
 
-      {unlocked ? (
-        <button
-          type="button"
-          onClick={generateAndShare}
-          disabled={busy}
-          className="pill pill-primary w-full text-sm disabled:opacity-50"
-        >
-          {busy ? "Rendering 1080×1920 card…" : done ?? "Download / Share 9:16 Story Card"}
-        </button>
-      ) : (
-        <Link href={checkoutHref} className="pill pill-lime w-full text-sm font-extrabold">
-          Unlock HD 9:16 Story Card · {PLUS_PLAN_NAME} ({PLUS_PRICE_USD}) →
-        </Link>
-      )}
+      <button
+        type="button"
+        onClick={generateAndShare}
+        disabled={busy}
+        className="pill pill-secondary w-full text-sm disabled:opacity-50"
+      >
+        {busy ? "Rendering 1080×1920 card…" : done ?? "Download / Share 9:16 Story Card"}
+      </button>
     </div>
   );
 }

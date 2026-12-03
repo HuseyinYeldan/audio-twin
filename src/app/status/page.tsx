@@ -85,7 +85,7 @@ async function Status() {
         <div className="flex w-full flex-col items-center gap-3 pt-1">
           <p className="text-sm text-white/70">Your twin needs to find this app too. Spread the word.</p>
           <ShareButton />
-          <WrappedShareCard card={view.myCard} unlocked={view.closest.isPlus} />
+          <WrappedShareCard card={view.myCard} />
         </div>
 
         <PageisleSponsor />

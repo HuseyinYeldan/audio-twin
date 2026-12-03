@@ -101,7 +101,7 @@ async function ClosestBody({
         <div className="card border-lime/60 bg-lime/10 p-4 text-sm text-white">
           <p className="font-semibold text-lime">★ Welcome to {PLUS_PLAN_NAME}!</p>
           <p className="mt-1 text-white/85">
-            All closest listeners, Music-Taste Overlap Discovery, Taste Rarity Analytics, and 9:16 HD story cards are
+            All closest listeners, Music-Taste Overlap Discovery, Taste Rarity Analytics, and your Supporter badge are
             now unlocked on your account.
           </p>
         </div>
@@ -162,7 +162,7 @@ async function ClosestBody({
 
       <TasteRarityCard card={view.myCard} self={view.mySelf} rarity={view.rarity} unlocked={view.isPlus} />
 
-      <WrappedShareCard card={view.myCard} rarity={view.rarity} unlocked={view.isPlus} />
+      <WrappedShareCard card={view.myCard} rarity={view.rarity} />
 
       <div className="flex flex-col gap-2 border-t border-line pt-5">
         <form action={toggleHideAvatarAction}>
@@ -311,9 +311,9 @@ function BlurredPaywall({
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-ink/55 p-3 backdrop-blur-sm">
-            <p className="text-xs font-bold text-lime">📸 HD 9:16 Story Card + ★</p>
+            <p className="text-xs font-bold text-lime">★ Supporter badge &amp; priority</p>
             <p className="mt-0.5 text-xs leading-snug text-white/75">
-              Download 1080×1920 IG/TikTok story cards and stand out with a Supporter badge.
+              Stand out with a glowing lime Supporter badge and priority placement on Closest lists.
             </p>
           </div>
         </div>

@@ -60,9 +60,10 @@ export default function TermsPage() {
 
       <h2>Pricing, billing &amp; Merchant of Record</h2>
       <p>
-        Core audio twin matching is free. An optional one-time digital upgrade, <strong>{PLUS_PLAN_NAME}</strong> (
-        {PLUS_PRICE_USD} USD), unlocks additional music-taste analytics, artist-overlap discovery, expanded
-        compatibility limits, and custom share cards. Full details are listed on our{" "}
+        Core audio twin matching and 9:16 story cards are free. An optional one-time digital upgrade,{" "}
+        <strong>{PLUS_PLAN_NAME}</strong> ({PLUS_PRICE_USD} USD), unlocks closest-listener &amp; music-taste overlap
+        discovery, live taste rarity analytics, expanded compatibility limits, and a Supporter badge. Full details are
+        listed on our{" "}
         <Link href="/pricing" className="text-lime underline hover:text-white">
           Pricing page
         </Link>

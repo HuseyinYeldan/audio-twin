@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 const FREE_FEATURES = [
   "Browser-only OCR for Spotify Wrapped 2026 twin cards (screenshots never leave your device)",
   "Exact audio twin matching with mutual consent reveal — free forever",
-  "Free match-back whenever another closest listener picks you",
-  "Shareable search link and one-tap full data deletion at any time",
+  "Free 1080×1920 9:16 Wrapped Story Cards ready for Instagram Stories & TikTok",
+  "Free match-back whenever another closest listener picks you, plus one-tap full data deletion",
 ];
 
 const PLUS_FEATURES = [
@@ -43,8 +43,8 @@ const PLUS_FEATURES = [
     body: "Send up to 25 active match requests — and anyone you pick can match back for free.",
   },
   {
-    title: "HD 9:16 Wrapped Story Cards + ★ Supporter badge",
-    body: "Download crisp 1080×1920 PNGs ready for Instagram Stories & TikTok and stand out on Closest cards.",
+    title: "★ Supporter badge & priority placement",
+    body: "Stand out with a glowing lime Supporter badge and priority ranking in Closest lists.",
   },
 ];
 
@@ -68,7 +68,7 @@ const PRICING_JSON_LD = {
       price: PLUS_PRICE_AMOUNT,
       priceCurrency: "USD",
       description:
-        "One-time digital upgrade unlocking music-taste overlap discovery, taste rarity analytics, up to 50 closest listeners and 25 requests, high-resolution 9:16 share cards, and a Supporter badge.",
+        "One-time digital upgrade unlocking music-taste overlap discovery, taste rarity analytics, up to 50 closest listeners and 25 requests, and a Supporter badge with priority placement.",
     },
   ],
 };
@@ -84,9 +84,9 @@ export default function PricingPage() {
           Pay once. <span className="text-lime">Unlock everything.</span>
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-          Finding your Spotify Wrapped audio twin is always free. For less than a coffee ({PLUS_PRICE_USD} once),{" "}
-          <strong className="text-white">{PLUS_PLAN_NAME}</strong> unblurs your closest listeners, unlocks music-taste
-          overlap, live rarity stats, and HD 9:16 story cards forever.
+          Finding your Spotify Wrapped audio twin and downloading 9:16 story cards are always free. For less than a
+          coffee ({PLUS_PRICE_USD} once), <strong className="text-white">{PLUS_PLAN_NAME}</strong> unblurs your closest
+          listeners, unlocks music-taste overlap, live rarity stats, and Supporter priority forever.
         </p>
       </header>
 
