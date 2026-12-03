@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL, contactMailto } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -106,7 +106,11 @@ export default function PrivacyPage() {
       <p>If you report a match, we keep the report and the match details so we can review it.</p>
 
       <h2>Contact</h2>
-      <p>Questions or requests about your data: contact us using the details on this site.</p>
+      <p>
+        Questions or requests about your data: email{" "}
+        <a href={contactMailto(`${APP_NAME} privacy question`)}>{CONTACT_EMAIL}</a>. You can delete your account and all
+        your data yourself any time in Settings.
+      </p>
     </Prose>
   );
 }

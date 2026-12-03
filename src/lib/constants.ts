@@ -46,3 +46,11 @@ export const MONTHS = [
 
 /** Google AdSense publisher ID: the site-ownership tag, the ad script and /ads.txt. */
 export const ADSENSE_CLIENT = "ca-pub-5450084882611529";
+
+/** The app's public inbox for feedback and sponsors: a dedicated address, not anyone's personal one. */
+export const CONTACT_EMAIL = "audiotwinsapp@gmail.com";
+
+/** A mailto: link with the subject filled in, so messages are easy to sort. */
+export function contactMailto(subject: string): string {
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;
+}

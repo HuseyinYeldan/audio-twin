@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { APP_NAME } from "@/lib/constants";
 import { isDemoMode } from "@/lib/env";
 import { getUser, isAdmin } from "@/server/auth";
+import { ContactMenu } from "./ContactMenu";
 import { LogoMark } from "./Logo";
 import { UserNav } from "./UserNav";
 
@@ -19,13 +20,16 @@ export function Header() {
           </span>
         </span>
       </Link>
-      {isDemoMode() ? (
-        <Suspense fallback={<span className="h-9 w-20" />}>
-          <DemoUserNav />
-        </Suspense>
-      ) : (
-        <UserNav />
-      )}
+      <div className="flex items-center gap-1">
+        <ContactMenu />
+        {isDemoMode() ? (
+          <Suspense fallback={<span className="h-9 w-20" />}>
+            <DemoUserNav />
+          </Suspense>
+        ) : (
+          <UserNav />
+        )}
+      </div>
     </header>
   );
 }
