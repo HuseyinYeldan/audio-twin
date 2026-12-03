@@ -62,6 +62,10 @@ async function Status() {
               : " and you'll both be asked to say yes before any contacts are shown."}{" "}
             Check back here any time.
           </p>
+          <a href="https://buymeacoffee.com/audiotwins" target="_blank" rel="noopener noreferrer" className="pill border border-dashed border-warn text-warn hover:bg-warn/10">
+            Support the project
+          </a>
+          <sub>Your supports keeps the project alive 💚</sub>
         </div>
 
         <div className="card grid w-full grid-cols-2 gap-4 p-5 text-left">
