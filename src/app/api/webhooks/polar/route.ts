@@ -1,9 +1,14 @@
 import { webhooks } from "@polar-sh/sdk/2026-10";
+import { isSupabaseConfigured } from "@/lib/env";
 import { getRepo } from "@/server/repo";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Receives verified Polar webhook events (`order.paid`, `order.refunded`).
- * Kept strictly public (no auth middleware) and deduplicated on `webhook-id`.
+ * Kept strictly public (no auth middleware) and deduplicated on `webhook-id`
+ * only AFTER the idempotent entitlement write succeeds so transient DB errors
+ * still retry cleanly.
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.POLAR_WEBHOOK_SECRET;
@@ -37,9 +42,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const repo = getRepo();
-  if (webhookId) {
-    const fresh = await repo.recordWebhookEvent(webhookId, "polar", event.type);
-    if (!fresh) return Response.json({ received: true, duplicate: true }, { status: 202 });
+  if (webhookId && (await repo.hasWebhookEvent(webhookId))) {
+    return Response.json({ received: true, duplicate: true }, { status: 202 });
   }
 
   switch (event.type) {
@@ -48,22 +52,34 @@ export async function POST(request: Request): Promise<Response> {
       const meta = order.metadata as Record<string, unknown> | undefined;
       const metaUserId =
         typeof meta?.user_id === "string"
-          ? meta.user_id
+          ? meta.user_id.trim()
           : typeof meta?.reference_id === "string"
-            ? meta.reference_id
+            ? meta.reference_id.trim()
             : null;
-      const userId = order.customer?.external_id ?? metaUserId;
-      if (userId) {
-        await repo.grantPlus({
-          userId,
-          provider: "polar",
-          providerOrderId: order.id,
-          providerCustomerId: order.customer_id ?? null,
-          amountCents: order.total_amount ?? null,
-          currency: order.currency ?? "usd",
-        });
+      const rawUserId = order.customer?.external_id?.trim() || metaUserId;
+      const validUserId = rawUserId && (!isSupabaseConfigured() || UUID_RE.test(rawUserId)) ? rawUserId : null;
+
+      if (validUserId) {
+        try {
+          await repo.grantPlus({
+            userId: validUserId,
+            provider: "polar",
+            providerOrderId: order.id,
+            providerCustomerId: order.customer_id ?? null,
+            amountCents: order.total_amount ?? null,
+            currency: order.currency ?? "usd",
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          // If the auth user was deleted before the webhook arrived, log and ack rather than retry forever.
+          if (message.includes("foreign key constraint") || message.includes("23503")) {
+            console.warn("Polar order.paid references deleted/unknown user:", order.id, validUserId);
+          } else {
+            throw error;
+          }
+        }
       } else {
-        console.warn("Polar order.paid webhook missing external_id / metadata.user_id / reference_id:", order.id);
+        console.warn("Polar order.paid webhook missing valid user id:", order.id, rawUserId);
       }
       break;
     }
@@ -72,6 +88,10 @@ export async function POST(request: Request): Promise<Response> {
       await repo.revokePlusByOrder(event.data.id);
       break;
     }
+  }
+
+  if (webhookId) {
+    await repo.recordWebhookEvent(webhookId, "polar", event.type);
   }
 
   return Response.json({ received: true }, { status: 202 });

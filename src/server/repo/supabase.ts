@@ -232,21 +232,38 @@ export const supabaseRepo: Repo = {
   },
 
   async findCandidates(subject) {
-    // Values are validated ints and sign enums, so interpolating them is safe.
-    const filter = [
-      `and(self_age.eq.${subject.twin.age},self_sign.eq.${subject.twin.sign})`,
-      `and(twin_age.eq.${subject.self.age},twin_sign.eq.${subject.self.sign})`,
-    ].join(",");
-    const rows = rowsOf(
-      await db()
-        .from("submissions")
-        .select("*")
-        .eq("status", "searching")
-        .neq("user_id", subject.userId)
-        .or(filter)
-        .limit(500),
-    );
-    return rows.map(toSubmission);
+    // Run the two indexed lookup directions in parallel so neither branch can
+    // starve the other, and apply the lossless join-year filter (null or equal)
+    // to keep each bucket tiny even at tens of thousands of submissions.
+    let fitsMyCard = db()
+      .from("submissions")
+      .select("*")
+      .eq("status", "searching")
+      .neq("user_id", subject.userId)
+      .eq("self_age", subject.twin.age)
+      .eq("self_sign", subject.twin.sign);
+    if (subject.twin.joinYear !== null) {
+      fitsMyCard = fitsMyCard.or(`self_join_year.is.null,self_join_year.eq.${subject.twin.joinYear}`);
+    }
+
+    let fitsTheirCard = db()
+      .from("submissions")
+      .select("*")
+      .eq("status", "searching")
+      .neq("user_id", subject.userId)
+      .eq("twin_age", subject.self.age)
+      .eq("twin_sign", subject.self.sign);
+    if (subject.self.joinYear !== null) {
+      fitsTheirCard = fitsTheirCard.or(`twin_join_year.is.null,twin_join_year.eq.${subject.self.joinYear}`);
+    }
+
+    const [aRows, bRows] = await Promise.all([fitsMyCard.limit(1000), fitsTheirCard.limit(1000)]);
+    const byId = new Map<string, Submission>();
+    for (const row of [...rowsOf(aRows), ...rowsOf(bRows)]) {
+      const sub = toSubmission(row);
+      byId.set(sub.id, sub);
+    }
+    return [...byId.values()];
   },
 
   async listSearchingSubmissions() {
@@ -271,17 +288,19 @@ export const supabaseRepo: Repo = {
   },
 
   async findClosestCandidates(subject, minAge, maxAge) {
-    const rows = rowsOf(
-      await db()
-        .from("submissions")
-        .select("*")
-        .eq("closest_opt_in", true)
-        .eq("status", "searching")
-        .neq("user_id", subject.userId)
-        .gte("self_age", minAge)
-        .lte("self_age", maxAge)
-        .order("plus_unlocked_at", { ascending: false, nullsFirst: false })
-        .limit(500),
+    const rows = rowsOf<Row>(
+      await db().rpc("find_closest_candidates", {
+        p_exclude_user_id: subject.userId,
+        p_min_age: minAge,
+        p_max_age: maxAge,
+        p_card_age: subject.twin.age,
+        p_card_sign: subject.twin.sign,
+        p_card_lat: subject.twin.city.lat,
+        p_card_lng: subject.twin.city.lng,
+        p_card_join_year: subject.twin.joinYear,
+        p_card_join_month: subject.twin.joinMonth,
+        p_limit: 150,
+      }),
     );
     return rows.map(toSubmission);
   },
@@ -388,6 +407,13 @@ export const supabaseRepo: Repo = {
           .in("user_id", userIds),
       );
     }
+  },
+
+  async hasWebhookEvent(webhookId) {
+    const row = check(
+      await db().from("webhook_events").select("webhook_id").eq("webhook_id", webhookId).maybeSingle(),
+    );
+    return Boolean(row);
   },
 
   async recordWebhookEvent(webhookId, provider, eventType) {
@@ -522,6 +548,33 @@ export const supabaseRepo: Repo = {
     if (patch.aAccepted !== undefined) row.a_accepted = patch.aAccepted;
     if (patch.bAccepted !== undefined) row.b_accepted = patch.bAccepted;
     check(await db().from("matches").update(row).eq("id", id));
+  },
+
+  async acceptMatchSide(id, side) {
+    // Only patch the caller's own boolean so concurrent accepts never overwrite each other.
+    const patch = side === "a" ? { a_accepted: true } : { b_accepted: true };
+    const updated = rowsOf<{ a_accepted: boolean; b_accepted: boolean }>(
+      await db()
+        .from("matches")
+        .update(patch)
+        .eq("id", id)
+        .eq("status", "pending")
+        .select("a_accepted, b_accepted"),
+    );
+    const row = updated[0];
+    if (!row) return null;
+    if (row.a_accepted && row.b_accepted) {
+      check(await db().from("matches").update({ status: "revealed" }).eq("id", id).eq("status", "pending"));
+      return { revealed: true };
+    }
+    return { revealed: false };
+  },
+
+  async closeMatchIfStatus(id, status, allowedFrom) {
+    const rows = rowsOf(
+      await db().from("matches").update({ status }).eq("id", id).in("status", allowedFrom).select("id"),
+    );
+    return rows.length === 1;
   },
 
   async listOverdueMatches(now, limit) {

@@ -17,9 +17,13 @@ export interface AppUser {
 function readAvatarUrl(meta: unknown): string | null {
   if (!meta || typeof meta !== "object") return null;
   const m = meta as Record<string, unknown>;
-  const raw = typeof m.avatar_url === "string" ? m.avatar_url : typeof m.picture === "string" ? m.picture : null;
-  const trimmed = raw?.trim();
-  return trimmed && trimmed.startsWith("https://") && trimmed.length <= 2048 ? trimmed : null;
+  for (const key of ["avatar_url", "picture"] as const) {
+    const raw = m[key];
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("https://") && trimmed.length <= 2048) return trimmed;
+  }
+  return null;
 }
 
 export const DEMO_COOKIE = "tf_demo_user";

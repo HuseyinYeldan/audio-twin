@@ -67,10 +67,17 @@ async function ClosestBody({
     );
   }
 
+  const returningFromCheckout = Boolean(params.checkout_id);
+  const showWelcomeBanner = view.isPlus && (justUnlocked || returningFromCheckout);
+  const showAlreadyActiveBanner = view.isPlus && !showWelcomeBanner && params.plus === "active";
+
   if (view.state === "off") {
     return (
       <section className="flex flex-col gap-5">
         <Heading card={view.myCard} isPlus={view.isPlus} />
+        {showWelcomeBanner && <WelcomeBanner />}
+        {showAlreadyActiveBanner && <AlreadyActiveBanner />}
+        {returningFromCheckout && !view.isPlus && <UnlockPoller />}
         <ul className="card flex flex-col gap-2 p-5 text-sm text-white/80">
           <li>• Turning this on is free — see how many listeners match your Wrapped card and music taste.</li>
           <li>
@@ -78,14 +85,18 @@ async function ClosestBody({
             time), age, star sign and approximate distance to their card&rsquo;s place. Never your city, name or
             contacts.
           </li>
-          <li>
-            • If someone picks you, you can match back for free. Unlock {PLUS_PLAN_NAME} ({PLUS_PRICE_USD} one-time) to
-            unblur all lists, rank by shared music taste, and send up to 25 requests.
-          </li>
+          {!view.isPlus && (
+            <li>
+              • If someone picks you, you can match back for free. Unlock {PLUS_PLAN_NAME} ({PLUS_PRICE_USD} one-time)
+              to unblur all lists, rank by shared music taste, and send up to 25 requests.
+            </li>
+          )}
           <li>• Your free audio twin search keeps running. You can turn this off any time.</li>
         </ul>
         <form action={closestOnAction}>
-          <button className="pill pill-primary w-full text-lg">Turn on closest listeners</button>
+          <button className={view.isPlus ? "pill pill-lime w-full text-lg font-extrabold" : "pill pill-primary w-full text-lg"}>
+            {view.isPlus ? "Turn on closest listeners & view your matches →" : "Turn on closest listeners"}
+          </button>
         </form>
         <BackLink />
       </section>
@@ -98,17 +109,10 @@ async function ClosestBody({
     <section className="flex flex-col gap-7">
       <Heading card={view.myCard} isPlus={view.isPlus} />
 
-      {justUnlocked && (
-        <div className="card border-lime/60 bg-lime/10 p-4 text-sm text-white">
-          <p className="font-semibold text-lime">★ Welcome to {PLUS_PLAN_NAME}!</p>
-          <p className="mt-1 text-white/85">
-            All closest listeners, Music-Taste Overlap Discovery, Taste Rarity Analytics, and your Supporter badge are
-            now unlocked on your account.
-          </p>
-        </div>
-      )}
+      {showWelcomeBanner && <WelcomeBanner />}
+      {showAlreadyActiveBanner && <AlreadyActiveBanner />}
 
-      {Boolean(params.checkout_id) && !view.isPlus && <UnlockPoller />}
+      {returningFromCheckout && !view.isPlus && <UnlockPoller />}
 
       {params.checkout === "error" && !view.isPlus && (
         <p className="card border-coral/60 p-4 text-sm text-coral">
@@ -322,9 +326,9 @@ function BlurredPaywall({
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <Link href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
+          <a href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
             Unlock Everything Now · {PLUS_PRICE_USD} →
-          </Link>
+          </a>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/75">
             <span>⚡ Instant unlock</span>
             <span>·</span>
@@ -403,6 +407,27 @@ function PersonRow({
       </div>
       <PickButton personId={person.id} picked={person.picked} label={label} />
     </li>
+  );
+}
+
+function WelcomeBanner() {
+  return (
+    <div className="card border-lime/60 bg-lime/10 p-4 text-sm text-white">
+      <p className="font-semibold text-lime">★ Welcome to {PLUS_PLAN_NAME}!</p>
+      <p className="mt-1 text-white/85">
+        All closest listeners, Music-Taste Overlap Discovery, Taste Rarity Analytics, and your Supporter badge are now
+        unlocked on your account.
+      </p>
+    </div>
+  );
+}
+
+function AlreadyActiveBanner() {
+  return (
+    <div className="card border-lime/40 bg-lime/10 p-4 text-sm text-white">
+      <p className="font-semibold text-lime">★ {PLUS_PLAN_NAME} is already active on your account</p>
+      <p className="mt-1 text-white/80">You&rsquo;ve already unlocked everything — no second payment needed.</p>
+    </div>
   );
 }
 

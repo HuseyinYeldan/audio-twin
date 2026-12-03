@@ -64,7 +64,9 @@ export interface Repo {
   hasPlus(userId: string): Promise<boolean>;
   grantPlus(input: GrantPlusInput): Promise<void>;
   revokePlusByOrder(providerOrderId: string): Promise<void>;
-  /** Returns true if this webhook delivery id is new; false if already processed. */
+  /** Returns true if this webhook delivery id has already been processed. */
+  hasWebhookEvent(webhookId: string): Promise<boolean>;
+  /** Records a processed webhook delivery id. Returns true if newly inserted. */
   recordWebhookEvent(webhookId: string, provider: string, eventType: string): Promise<boolean>;
   /** Picks this submission made (outgoing) and received (incoming), as the other submission's id. */
   listClosestPicks(submissionId: string): Promise<{ outgoing: string[]; incoming: string[] }>;
@@ -89,6 +91,14 @@ export interface Repo {
   /** The user's pending or revealed match, if any. */
   getActiveMatchForUser(userId: string): Promise<Match | null>;
   updateMatch(id: string, patch: MatchPatch): Promise<void>;
+  /** Atomically marks one side as accepted on a pending match and reveals if both accepted. */
+  acceptMatchSide(id: string, side: "a" | "b"): Promise<{ revealed: boolean } | null>;
+  /** Atomically transitions a match from `allowedFrom` to `status`. False if already transitioned. */
+  closeMatchIfStatus(
+    id: string,
+    status: "declined" | "expired" | "reported",
+    allowedFrom: MatchStatus[],
+  ): Promise<boolean>;
   /** Pending matches that expired before `now` (ISO), oldest first. */
   listOverdueMatches(now: string, limit: number): Promise<Match[]>;
   /** Submission ids this submission has ever been matched with. */

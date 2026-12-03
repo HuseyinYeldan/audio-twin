@@ -237,19 +237,28 @@ export async function runMatching(submissionId: string, loaded?: Submission): Pr
       return null;
     }
     const expiresAt = new Date(Date.now() + MATCH_EXPIRY_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    return repo.insertMatch({
-      subA: subject.id,
-      subB: best.submission.id,
-      userA: subject.userId,
-      userB: best.submission.userId,
-      score: best.score,
-      kind: best.kind,
-      code: generateMatchCode(() => randomInt(0, 1_000_000) / 1_000_000),
-      status: initialMatchStatus(best.kind, best.score, subject, best.submission),
-      aAccepted: false,
-      bAccepted: false,
-      expiresAt,
-    });
+    try {
+      return await repo.insertMatch({
+        subA: subject.id,
+        subB: best.submission.id,
+        userA: subject.userId,
+        userB: best.submission.userId,
+        score: best.score,
+        kind: best.kind,
+        code: generateMatchCode(() => randomInt(0, 1_000_000) / 1_000_000),
+        status: initialMatchStatus(best.kind, best.score, subject, best.submission),
+        aAccepted: false,
+        bAccepted: false,
+        expiresAt,
+      });
+    } catch (error) {
+      // Never strand claimed submissions in "matched" if inserting the match row fails.
+      await Promise.allSettled([
+        repo.setSubmissionStatus(subject.id, "searching"),
+        repo.setSubmissionStatus(best.submission.id, "searching"),
+      ]);
+      throw error;
+    }
   }
   return null;
 }
@@ -337,7 +346,10 @@ export async function rematchSearching(): Promise<number> {
 /** Ends a match and sends both people back to searching (each may match someone new). */
 async function closeMatch(match: Match, status: "declined" | "expired" | "reported"): Promise<void> {
   const repo = getRepo();
-  await repo.updateMatch(match.id, { status });
+  const allowedFrom: MatchStatus[] = status === "expired" ? ["pending"] : ["pending", "revealed"];
+  // Only the caller that actually closes the active match releases the submissions,
+  // preventing concurrent expiry/decline calls from clobbering a newly created match.
+  if (!(await repo.closeMatchIfStatus(match.id, status, allowedFrom))) return;
   await repo.setSubmissionStatus(match.subA, "searching");
   await repo.setSubmissionStatus(match.subB, "searching");
   await runMatching(match.subA);
@@ -479,13 +491,8 @@ export async function acceptMatch(userId: string, matchId: string): Promise<Resu
     return { ok: false, error: "This match expired." };
   }
   const iAmA = match.userA === userId;
-  const aAccepted = iAmA ? true : match.aAccepted;
-  const bAccepted = iAmA ? match.bAccepted : true;
-  await getRepo().updateMatch(match.id, {
-    aAccepted,
-    bAccepted,
-    ...(aAccepted && bAccepted ? { status: "revealed" as const } : {}),
-  });
+  const accepted = await getRepo().acceptMatchSide(match.id, iAmA ? "a" : "b");
+  if (!accepted) return { ok: false, error: "This match is no longer available." };
   return { ok: true };
 }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CLOSEST_MIN_AGE } from "@/lib/closest";
 import { POLAR_CHECKOUT_LINK, SITE_URL } from "@/lib/constants";
 import { isDemoMode, isPolarConfigured } from "@/lib/env";
 import { getUser } from "@/server/auth";
@@ -12,6 +13,13 @@ function requestOrigin(request: Request): string {
     return `${proto}://${host}`;
   }
   return host ? `http://${host}` : SITE_URL;
+}
+
+function noStoreRedirect(url: string): NextResponse {
+  return NextResponse.redirect(url, {
+    status: 302,
+    headers: { "Cache-Control": "no-store, max-age=0" },
+  });
 }
 
 function buildCheckoutLinkUrl(userId: string, email?: string): string {
@@ -34,22 +42,28 @@ export async function GET(request: Request): Promise<Response> {
   const origin = requestOrigin(request);
   const user = await getUser({ strict: true });
   if (!user) {
-    return NextResponse.redirect(`${origin}/signin?next=${encodeURIComponent("/api/checkout/polar")}`, 302);
+    return noStoreRedirect(`${origin}/signin?next=${encodeURIComponent("/api/checkout/polar")}`);
   }
 
   const repo = getRepo();
-  if (await repo.hasPlus(user.id)) {
-    return NextResponse.redirect(`${origin}/closest?plus=active`, 302);
+  const [alreadyPlus, submission] = await Promise.all([repo.hasPlus(user.id), repo.getSubmissionByUser(user.id)]);
+  if (alreadyPlus) {
+    return noStoreRedirect(`${origin}/closest?plus=active`);
+  }
+
+  // Closest listeners (the core Plus feature) are 18+ only: never charge under-18 users.
+  if (submission && submission.self.age < CLOSEST_MIN_AGE) {
+    return noStoreRedirect(`${origin}/closest`);
   }
 
   if (isDemoMode()) {
-    return NextResponse.redirect(`${origin}/closest`, 302);
+    return noStoreRedirect(`${origin}/closest`);
   }
 
   const email = user.label.includes("@") ? user.label : undefined;
 
   if (!isPolarConfigured()) {
-    return NextResponse.redirect(buildCheckoutLinkUrl(user.id, email), 302);
+    return noStoreRedirect(buildCheckoutLinkUrl(user.id, email));
   }
 
   const ipAddress =
@@ -71,9 +85,9 @@ export async function GET(request: Request): Promise<Response> {
 
     const redirectUrl = new URL(checkout.url);
     redirectUrl.searchParams.set("theme", "dark");
-    return NextResponse.redirect(redirectUrl.toString(), 302);
+    return noStoreRedirect(redirectUrl.toString());
   } catch (error) {
     console.error("Polar checkout session failed, falling back to checkout link:", error);
-    return NextResponse.redirect(buildCheckoutLinkUrl(user.id, email), 302);
+    return noStoreRedirect(buildCheckoutLinkUrl(user.id, email));
   }
 }

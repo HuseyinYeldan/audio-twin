@@ -93,6 +93,8 @@ beforeEach(() => {
     (store.matches as Map<string, unknown>).clear();
     (store.feedback as Map<string, unknown>).clear();
     (store.closestMatches as Map<string, unknown>).clear();
+    (store.plusEntitlements as Map<string, unknown>)?.clear();
+    (store.webhookEvents as Set<string>)?.clear();
     store.reports = [];
     store.closestPicks = [];
     store.closestReports = [];
@@ -494,5 +496,72 @@ describe("admin user email export", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("matching concurrency and payment reliability", () => {
+  it("reveals cleanly when both sides accept a pending match concurrently", async () => {
+    await createSubmission("demo-alex", you(false));
+    await createSubmission("demo-sam", twin(false));
+    const pending = await getStatusView("demo-alex");
+    if (pending.state !== "pending") throw new Error("expected pending match");
+
+    const [aRes, bRes] = await Promise.all([
+      acceptMatch("demo-alex", pending.matchId),
+      acceptMatch("demo-sam", pending.matchId),
+    ]);
+    expect(aRes).toEqual({ ok: true });
+    expect(bRes).toEqual({ ok: true });
+    expect((await getStatusView("demo-alex")).state).toBe("revealed");
+    expect((await getStatusView("demo-sam")).state).toBe("revealed");
+  });
+
+  it("releases both claimed submissions back to searching if insertMatch fails", async () => {
+    await createSubmission("demo-alex", you(false));
+    const spy = vi.spyOn(getRepo(), "insertMatch").mockRejectedValueOnce(new Error("transient db error"));
+    try {
+      await expect(createSubmission("demo-sam", twin(false))).rejects.toThrow("transient db error");
+      expect((await getRepo().getSubmissionByUser("demo-alex"))?.status).toBe("searching");
+      expect((await getRepo().getSubmissionByUser("demo-sam"))?.status).toBe("searching");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("only releases submissions once on concurrent declineMatch calls", async () => {
+    await createSubmission("demo-alex", you(false));
+    await createSubmission("demo-sam", twin(false));
+    const pending = await getStatusView("demo-alex");
+    if (pending.state !== "pending") throw new Error("expected pending match");
+
+    const closeSpy = vi.spyOn(getRepo(), "setSubmissionStatus");
+    try {
+      await Promise.all([declineMatch("demo-alex", pending.matchId), declineMatch("demo-sam", pending.matchId)]);
+      // Exactly one caller closes the match and transitions the two submissions (not four).
+      expect(closeSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      closeSpy.mockRestore();
+    }
+  });
+
+  it("grants and revokes Plus idempotently and tracks webhook delivery ids after write", async () => {
+    const repo = getRepo();
+    expect(await repo.hasWebhookEvent("wh_1")).toBe(false);
+    await repo.grantPlus({
+      userId: "demo-alex",
+      provider: "polar",
+      providerOrderId: "ord_123",
+      providerCustomerId: "cust_1",
+      amountCents: 299,
+      currency: "usd",
+    });
+    expect(await repo.hasPlus("demo-alex")).toBe(true);
+    expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(true);
+    expect(await repo.hasWebhookEvent("wh_1")).toBe(true);
+    // Recording the same webhook id again is a no-op duplicate.
+    expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(false);
+    // Refund revokes Plus cleanly.
+    await repo.revokePlusByOrder("ord_123");
+    expect(await repo.hasPlus("demo-alex")).toBe(false);
   });
 });

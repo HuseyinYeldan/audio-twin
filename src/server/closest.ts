@@ -352,7 +352,8 @@ export async function pickClosest(userId: string, targetId: string): Promise<Res
   if (!target || target.id === mine.id || !target.closestOptIn || !isAdult(target)) return gone;
 
   const [picks, matches] = await Promise.all([repo.listClosestPicks(mine.id), repo.listClosestMatches(mine.id)]);
-  if (matches.some((m) => otherSub(m, mine.id) === target.id)) return gone;
+  const paired = new Set(matches.map((m) => otherSub(m, mine.id)));
+  if (paired.has(target.id)) return gone;
   const theyPickedMe = picks.incoming.includes(target.id);
   if (!theyPickedMe) {
     if (!isPlus) {
@@ -362,7 +363,7 @@ export async function pickClosest(userId: string, targetId: string): Promise<Res
       target.status === "searching" &&
       (isClosestCandidate(target.self, mine.twin) || isMusicOverlapCandidate(target.self, mine.twin, target.twin));
     if (!eligible) return gone;
-    const open = picks.outgoing.filter((id) => id !== target.id).length;
+    const open = picks.outgoing.filter((id) => id !== target.id && !paired.has(id)).length;
     if (open >= PLUS_MAX_OPEN_PICKS) {
       return {
         ok: false,

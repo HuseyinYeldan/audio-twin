@@ -3,7 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/actions";
 import { Loading } from "@/components/Loading";
+import { SupporterBadge } from "@/components/SupporterBadge";
+import { contactMailto, PLUS_PLAN_NAME } from "@/lib/constants";
 import { isAdmin, requireUser } from "@/server/auth";
+import { getRepo } from "@/server/repo";
 import { getContactsView, getSelfDetailsView } from "@/server/service";
 import { DeleteDataButton } from "./DeleteDataButton";
 import { EditContacts } from "./EditContacts";
@@ -25,14 +28,26 @@ export default function SettingsPage() {
 
 async function SettingsBody() {
   const user = await requireUser("/settings");
-  const [details, contacts] = await Promise.all([getSelfDetailsView(user.id), getContactsView(user.id)]);
+  const [details, contacts, isPlus] = await Promise.all([
+    getSelfDetailsView(user.id),
+    getContactsView(user.id),
+    getRepo().hasPlus(user.id),
+  ]);
   const submitted = details !== null;
 
   return (
     <>
-      <section className="card flex flex-col gap-1 p-5">
-        <span className="label">Signed in as</span>
+      <section className="card flex flex-col gap-1.5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="label">Signed in as</span>
+          {isPlus && <SupporterBadge />}
+        </div>
         <span className="value">{user.label}</span>
+        {isPlus && (
+          <p className="text-xs text-lime">
+            {PLUS_PLAN_NAME} active · one-time pass unlocked on this account.
+          </p>
+        )}
         {isAdmin(user) && (
           <Link href="/admin" className="pill pill-secondary mt-2 self-start">
             Admin
@@ -61,6 +76,16 @@ async function SettingsBody() {
           Removes your account, twin card, contacts and any match, right away. If you&rsquo;re matched, your twin goes
           back to searching. This can&rsquo;t be undone.
         </p>
+        {isPlus && (
+          <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-warn">
+            Heads up: deleting your account permanently removes your {PLUS_PLAN_NAME} pass as well. If you only need to
+            fix a card typo while keeping Plus,{" "}
+            <a href={contactMailto(`${PLUS_PLAN_NAME} card reset`)} className="underline hover:text-white">
+              email us first
+            </a>
+            .
+          </p>
+        )}
         <DeleteDataButton />
       </section>
 

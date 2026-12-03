@@ -237,6 +237,10 @@ export const memoryRepo: Repo = {
     }
   },
 
+  async hasWebhookEvent(webhookId) {
+    return state.webhookEvents.has(webhookId);
+  },
+
   async recordWebhookEvent(webhookId) {
     if (state.webhookEvents.has(webhookId)) return false;
     state.webhookEvents.add(webhookId);
@@ -326,6 +330,25 @@ export const memoryRepo: Repo = {
   async updateMatch(id, patch: MatchPatch) {
     const match = state.matches.get(id);
     if (match) Object.assign(match, patch);
+  },
+
+  async acceptMatchSide(id, side) {
+    const match = state.matches.get(id);
+    if (!match || match.status !== "pending") return null;
+    if (side === "a") match.aAccepted = true;
+    else match.bAccepted = true;
+    if (match.aAccepted && match.bAccepted) {
+      match.status = "revealed";
+      return { revealed: true };
+    }
+    return { revealed: false };
+  },
+
+  async closeMatchIfStatus(id, status, allowedFrom) {
+    const match = state.matches.get(id);
+    if (!match || !allowedFrom.includes(match.status)) return false;
+    match.status = status;
+    return true;
   },
 
   async listOverdueMatches(now, limit) {

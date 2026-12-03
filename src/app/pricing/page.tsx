@@ -131,11 +131,11 @@ export default function PricingPage() {
           </ul>
 
           <div className="flex flex-col gap-2.5">
-            <Link href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
+            <a href="/api/checkout/polar" className="pill pill-lime min-h-13 w-full text-base font-extrabold">
               Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} →
-            </Link>
+            </a>
             <p className="text-center text-xs text-white/75">
-              ⚡ Instant unlock on your Google account · 14-day refund guarantee
+              ⚡ Instant unlock on your Google account · 18+ for Closest discovery · 14-day refund guarantee
             </p>
           </div>
         </div>
