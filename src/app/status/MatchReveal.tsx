@@ -118,19 +118,20 @@ export function MatchReveal({ view }: { view: Revealed }) {
 
       <div className="card flex flex-col gap-3 p-5">
         <span className="font-semibold">{view.fit === "theirs" ? "Were you really their twin?" : "Was this really your twin?"}</span>
-        {feedbackSent ? (
+        {feedbackSent === "yes" ? (
           <span className="text-sm text-lime">
-            Thanks! This helps us match better.
-            {feedbackSent === "yes" && (
-              <>
-                {" "}
-                Glad we found them for you. If you&rsquo;d like to say thanks,{" "}
-                <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                  buy me a coffee ☕
-                </a>
-              </>
-            )}
+            Thanks! This helps us match better. Glad we found them for you. If you&rsquo;d like to say thanks,{" "}
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+              buy me a coffee ☕
+            </a>
           </span>
+        ) : feedbackSent === "no" ? (
+          // "No" only records feedback, so offer the way out right here: people who answer No
+          // usually want this match gone, and otherwise go looking for it under "report".
+          <div className="flex flex-col gap-3">
+            <span className="text-sm text-white/70">Thanks, that helps us match better. Want to unmatch and go back to searching?</span>
+            <UnmatchButton matchId={view.matchId} prominent />
+          </div>
         ) : (
           <form
             action={async (formData) => {
@@ -153,12 +154,9 @@ export function MatchReveal({ view }: { view: Revealed }) {
       <SupportCard moment="found" />
 
       <div className="flex flex-col gap-2">
-        <form action={declineMatchAction} onSubmit={(e) => !confirm("Unmatch? You'll go back to searching.") && e.preventDefault()}>
-          <input type="hidden" name="matchId" value={view.matchId} />
-          <button className="pill pill-ghost w-full text-sm">Unmatch</button>
-        </form>
+        {feedbackSent !== "no" && <UnmatchButton matchId={view.matchId} />}
         <details className="text-center">
-          <summary className="pill pill-ghost cursor-pointer text-sm text-coral/80 hover:text-coral">Not my twin / report</summary>
+          <summary className="pill pill-ghost cursor-pointer text-sm text-coral/80 hover:text-coral">Report a problem</summary>
           <form action={reportMatchAction} className="mt-3 flex flex-col gap-2 text-left">
             <input type="hidden" name="matchId" value={view.matchId} />
             <label className="label" htmlFor="reason">
@@ -170,6 +168,35 @@ export function MatchReveal({ view }: { view: Revealed }) {
         </details>
       </div>
     </section>
+  );
+}
+
+/**
+ * Unmatch, confirmed on the page rather than with window.confirm: some in-app browsers
+ * (Instagram, TikTok) block that pop-up, which made the button silently do nothing.
+ */
+function UnmatchButton({ matchId, prominent = false }: { matchId: string; prominent?: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const style = prominent ? "pill-secondary min-h-10" : "pill-ghost";
+
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className={`pill ${style} w-full text-sm`}>
+        Unmatch
+      </button>
+    );
+  }
+  return (
+    <form action={declineMatchAction} className="flex flex-col gap-2 text-center">
+      <input type="hidden" name="matchId" value={matchId} />
+      <span className="text-sm text-white/70">Unmatch? They won&rsquo;t be told, and you&rsquo;ll go back to searching.</span>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setAsking(false)} className={`pill ${style} flex-1 text-sm`}>
+          Keep match
+        </button>
+        <button className="pill flex-1 border border-coral text-sm text-coral hover:bg-coral/10">Yes, unmatch</button>
+      </div>
+    </form>
   );
 }
 
