@@ -22,8 +22,9 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Your account:</strong> the ID, email, and Google profile picture URL from Google sign-in, used to
-          keep your data yours, retain any past {PLUS_PLAN_NAME} purchase record, and optionally display your avatar on
+          <strong>Your account:</strong> an ID and your email address. If you sign in with Google, also your Google
+          profile picture URL (Google shares nothing else: no contacts, no Gmail). If you sign in with email, we send
+          you a one-time code and nothing else. Used to keep your data yours, retain any past {PLUS_PLAN_NAME} purchase record, and optionally display your avatar on
           Closest listener cards.
         </li>
         <li>
@@ -51,7 +52,7 @@ export default function PrivacyPage() {
           companion utility with no personal bios or in-app messaging. If you opt in to Closest listeners, you&rsquo;re
           listed only for other opted-in listeners aged 18 and over whose Wrapped card or music taste comes close to
           yours. They see your age, star sign, approximate distance to the place on their card, and your Google account
-          profile picture &mdash; never your city, full name, email, or contacts. You can hide your profile picture or
+          profile picture (if you signed in with Google) &mdash; never your city, full name, email, or contacts. You can hide your profile picture or
           turn off Closest listeners at any time on the Closest page.
         </li>
         <li>

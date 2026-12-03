@@ -6,6 +6,7 @@ import { Loading } from "@/components/Loading";
 import { LogoMark } from "@/components/Logo";
 import { isDemoMode } from "@/lib/env";
 import { DEMO_USERS, getUser, safeNext } from "@/server/auth";
+import { EmailSignIn } from "./EmailSignIn";
 import { GoogleButton } from "./GoogleButton";
 
 // Personal pages: nothing for search engines here, but follow links back out.
@@ -20,7 +21,8 @@ export default function SignInPage({ searchParams }: PageProps<"/signin">) {
       <div className="flex flex-col gap-3">
         <h1 className="display text-3xl">Sign in to find your twin</h1>
         <p className="text-sm text-white/70">
-          We use your account so only you can see your match. We never post anything or email you.
+          We use your account so only you can see your match. Use Google or just your email: we never post anything
+          or send you newsletters.
         </p>
       </div>
       <Suspense fallback={<Loading />}>
@@ -59,6 +61,15 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/signi
         </p>
       )}
       <GoogleButton next={next} />
+      <p className="text-xs text-muted">
+        Google only shares your name, email and profile picture with us. Never your contacts, Gmail or other data.
+      </p>
+      <div className="my-2 flex items-center gap-3 text-xs uppercase tracking-wider text-muted" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        or
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <EmailSignIn next={next} />
     </div>
   );
 }
