@@ -26,19 +26,22 @@ export function EditDetails({ self, changesLeft }: { self: SelfDetails; changesL
   const [joinYear, setJoinYear] = useState(self.joinYear?.toString() ?? "");
   const [listenTime, setListenTime] = useState<ListenTime | "">(self.listenTime ?? "");
 
+  const [typedAge, setTypedAge] = useState(String(self.age));
   const birth = parseBirthDate(birthDate);
-  const age = birth ? ageAt(birth, WRAPPED_REFERENCE_DATE) : self.age;
+  const age = birth ? ageAt(birth, WRAPPED_REFERENCE_DATE) : Number(typedAge);
   const joined = joinLabel(self.joinYear, self.joinMonth);
 
   function save() {
     setError(null);
     if (birthDate && !birth) return setError("That birthday doesn't look right.");
+    if (!Number.isInteger(age) || age > 99) return setError("Enter your age as a number.");
     if (age < 13) return setError("You need to be at least 13 to use this app.");
     if (!city) return setError("Pick your city from the suggestions.");
     if (!joinUnsure && !joinYear) return setError("Pick the year you joined, or choose Not sure.");
     startTransition(async () => {
       const result = await updateDetailsAction({
         birthDate: birthDate || null,
+        age,
         sign,
         cityId: city.id,
         joinYear: joinUnsure ? null : Number(joinYear),
@@ -97,7 +100,11 @@ export function EditDetails({ self, changesLeft }: { self: SelfDetails; changesL
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-            <Field label="Birthday" span hint={`Leave it empty to keep your age (${self.age}). We never keep your birthday.`}>
+            <Field
+              label="Birthday (optional)"
+              span
+              hint="Fills in your age and star sign for you. Or just change them below. We never keep your birthday."
+            >
               <input
                 type="date"
                 className="field"
@@ -107,12 +114,24 @@ export function EditDetails({ self, changesLeft }: { self: SelfDetails; changesL
                 onChange={(e) => {
                   setBirthDate(e.target.value);
                   const next = parseBirthDate(e.target.value);
-                  if (next) setSign(signFromDate(next.month, next.day));
+                  if (next) {
+                    setSign(signFromDate(next.month, next.day));
+                    setTypedAge(String(ageAt(next, WRAPPED_REFERENCE_DATE)));
+                  }
                 }}
               />
             </Field>
-            <Field label="Age on Wrapped">
-              <div className="field cursor-default">{age}</div>
+            <Field label="Age on Wrapped" hint={`Your age on Dec 1, ${WRAPPED_REFERENCE_DATE.getUTCFullYear()}.`}>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={13}
+                max={99}
+                className="field"
+                value={birth ? String(age) : typedAge}
+                disabled={Boolean(birth)}
+                onChange={(e) => setTypedAge(e.target.value)}
+              />
             </Field>
             <Field label="Star sign" hint="Change it if you're on a cusp.">
               <select className="field" value={sign} onChange={(e) => setSign(e.target.value as Sign)}>

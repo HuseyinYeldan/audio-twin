@@ -132,7 +132,7 @@ export async function updateSelfDetails(userId: string, input: SelfUpdateInput):
   const city = getCityById(input.cityId);
   if (!city) return { ok: false, error: "Please pick your city from the suggestions." };
 
-  let age = mine.self.age;
+  let age = input.age ?? mine.self.age;
   if (input.birthDate) {
     const birth = parseBirthDate(input.birthDate);
     if (!birth) return { ok: false, error: "That birthday doesn't look right." };

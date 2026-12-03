@@ -275,6 +275,15 @@ describe("matching service (demo store)", () => {
     expect((await getSelfDetailsView("demo-sam"))?.self.age).toBe(26);
   });
 
+  it("takes a typed-in age, but lets a birthday win", async () => {
+    await createSubmission("demo-alex", you(false));
+    const base = { ...you(false).self, birthDate: null };
+    expect(await updateSelfDetails("demo-alex", { ...base, age: 31 })).toEqual({ ok: true });
+    expect((await getSelfDetailsView("demo-alex"))?.self.age).toBe(31);
+    expect(await updateSelfDetails("demo-alex", { ...base, birthDate: "2000-06-02", age: 40 })).toEqual({ ok: true });
+    expect((await getSelfDetailsView("demo-alex"))?.self.age).toBe(26);
+  });
+
   it("keeps the age when no birthday is given, and limits how often details change", async () => {
     await createSubmission("demo-alex", you(false));
     const base = { ...you(false).self, birthDate: null };

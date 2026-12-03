@@ -71,6 +71,8 @@ export type SubmissionInput = z.infer<typeof submissionSchema>;
 export const selfUpdateSchema = z
   .object({
     birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    /** Typed in directly; a birthday, when given, wins. Optional so older clients still work. */
+    age: z.number().int().min(13).max(99).nullable().optional(),
     sign: z.enum(SIGNS),
     cityId: z.number().int().positive(),
     joinYear: year.nullable(),
