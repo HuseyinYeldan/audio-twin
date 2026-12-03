@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LogoMark } from "@/components/Logo";
+import { TwinRings } from "@/components/TwinRings";
 import { APP_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -67,46 +67,74 @@ const JSON_LD = {
   ],
 };
 
+function FindButton() {
+  return (
+    <Link href="/find" className="pill pill-primary group min-w-60 text-lg">
+      Find my twin
+      <svg viewBox="0 0 20 20" className="size-5 transition-transform group-hover:translate-x-1" fill="none" aria-hidden>
+        <path d="M4 10h11m-4-4.5L15.5 10 11 14.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </Link>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-8 text-lime" fill="none" aria-hidden>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="15.5" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-5">
-      <section className="flex min-h-[78dvh] w-full flex-col items-center justify-center gap-10 py-10 text-center">
-        <div className="glow-ring size-36 animate-rise">
-          <LogoMark size={84} />
-        </div>
-        <div className="flex animate-rise flex-col items-center gap-4 [animation-delay:120ms]">
-          <p className="text-lg text-lime">Wrapped says your audio twin is out there.</p>
-          <h1 className="display max-w-3xl text-[2.6rem] sm:text-6xl">
-            Let&rsquo;s actually <span className="text-lime">find them.</span>
+      <section className="flex min-h-[calc(100dvh-5rem)] w-full flex-col items-center justify-center gap-8 pb-16 pt-6 text-center sm:gap-10">
+        <TwinRings />
+        <div className="flex animate-rise flex-col items-center gap-5 [animation-delay:200ms]">
+          <p className="text-balance text-lg text-lime sm:text-xl">Wrapped says your audio twin is out there.</p>
+          <h1 className="display text-[clamp(2.4rem,10.5vw,5.25rem)] leading-[0.98] tracking-[-0.035em]">
+            <span className="block">Let&rsquo;s actually</span>{" "}
+            <span className="block whitespace-nowrap text-lime">find them.</span>
           </h1>
-          <p className="max-w-md text-base text-white/75">
+          <p className="max-w-md text-base text-white/75 sm:text-lg">
             Upload your twin card. When your twin uploads theirs, we match the two of you and show each other how to
             say hi.
           </p>
         </div>
-        <div className="flex animate-rise flex-col items-center gap-3 [animation-delay:240ms]">
-          <Link href="/find" className="pill pill-primary min-w-60 text-lg">
-            Find my twin
-          </Link>
+        <div className="flex animate-rise flex-col items-center gap-3 [animation-delay:320ms]">
+          <FindButton />
           <span className="text-xs text-muted">Free. Takes about a minute.</span>
         </div>
       </section>
 
-      <section className="grid w-full gap-4 pb-10 sm:grid-cols-3" aria-label="How it works">
-        {STEPS.map((step, i) => (
-          <article key={step.title} className="card flex flex-col gap-3 p-6">
-            <span className="display text-3xl text-lime">0{i + 1}</span>
-            <h2 className="display text-lg">{step.title}</h2>
-            <p className="text-sm leading-relaxed text-white/70">{step.body}</p>
-          </article>
-        ))}
+      <section className="w-full max-w-4xl pb-20" aria-labelledby="how-heading">
+        <h2 id="how-heading" className="display mb-10 text-center text-2xl sm:text-3xl">
+          How it works
+        </h2>
+        <ol className="relative grid gap-10 sm:grid-cols-3 sm:gap-8">
+          {/* The line joining the three steps. */}
+          <span
+            aria-hidden
+            className="absolute left-[16.67%] right-[16.67%] top-6 hidden h-0.5 rounded-full bg-gradient-to-r from-coral via-lilac to-cyan sm:block"
+          />
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="relative flex flex-col items-center gap-3 text-center">
+              <span className="display grid size-12 place-items-center rounded-full border-2 border-lime bg-ink text-lg text-lime shadow-[0_0_0_6px_var(--color-ink),0_8px_28px_rgb(215_245_122/0.25)]">
+                {i + 1}
+              </span>
+              <h3 className="display mt-1 text-lg">{step.title}</h3>
+              <p className="max-w-[17rem] text-sm leading-relaxed text-white/70">{step.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section className="card mb-6 grid w-full max-w-3xl gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
+      <section className="card mb-16 grid w-full max-w-3xl gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
         <div className="glow-ring mx-auto size-20">
-          <span className="text-3xl" aria-hidden>
-            🔒
-          </span>
+          <LockIcon />
         </div>
         <div className="flex flex-col gap-2">
           <h2 className="display text-xl">Private by design</h2>
@@ -118,11 +146,11 @@ export default function Home() {
       </section>
 
       <section className="mb-6 flex w-full max-w-3xl flex-col gap-3" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="display px-1 text-xl">
+        <h2 id="faq-heading" className="display mb-4 text-center text-2xl sm:text-3xl">
           Questions
         </h2>
         {FAQ.map(({ q, a }) => (
-          <details key={q} className="card group p-5 [&_summary::-webkit-details-marker]:hidden">
+          <details key={q} className="card group p-5 transition-colors open:border-lime/40 [&_summary::-webkit-details-marker]:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
               {q}
               <span className="text-lime transition-transform group-open:rotate-45" aria-hidden>
@@ -132,6 +160,15 @@ export default function Home() {
             <p className="mt-3 text-sm leading-relaxed text-white/70">{a}</p>
           </details>
         ))}
+      </section>
+
+      <section className="flex w-full flex-col items-center gap-5 py-16 text-center">
+        <p className="display max-w-xl text-3xl leading-tight sm:text-4xl">
+          <span className="block">Your twin is out there.</span>{" "}
+          <span className="block whitespace-nowrap text-lime">Go say hi.</span>
+        </p>
+        <FindButton />
+        <span className="text-xs text-muted">Free. Takes about a minute.</span>
       </section>
 
       <script
