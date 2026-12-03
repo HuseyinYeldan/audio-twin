@@ -15,6 +15,7 @@ import { requireUser } from "@/server/auth";
 import type { ClosestSummary } from "@/server/closest";
 import { getStatusView } from "@/server/service";
 import { MatchReveal } from "./MatchReveal";
+import { PageisleSponsor } from "./PageisleSponsor";
 import { ShareButton } from "./ShareButton";
 
 // Personal pages: nothing for search engines here, but follow links back out.
@@ -82,6 +83,8 @@ async function Status() {
 
         <ClosestEntry closest={view.closest} />
 
+        <PageisleSponsor />
+
         {isDemoMode() && (
           <form action={simulateTwinAction} className="w-full">
             <button className="pill w-full border border-dashed border-warn text-warn hover:bg-warn/10">
@@ -138,6 +141,7 @@ async function Status() {
           </div>
         )}
         {view.closest.on && <ClosestEntry closest={view.closest} />}
+        <PageisleSponsor />
       </section>
     );
   }
@@ -146,6 +150,7 @@ async function Status() {
     <>
       <MatchReveal view={view} />
       {view.closest.on && <ClosestEntry closest={view.closest} />}
+      <PageisleSponsor className="mt-6" />
     </>
   );
 }

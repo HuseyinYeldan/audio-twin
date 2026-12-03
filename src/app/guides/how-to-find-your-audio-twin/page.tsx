@@ -110,9 +110,9 @@ export default function Page() {
         post their Wrapped is the best way to reach your twin.
       </p>
       <p>
-        While you wait, you can turn on <strong>closest users</strong> (18+). It shows people whose details come
-        close to your card. They&rsquo;re clearly marked &ldquo;Not Twin&rdquo;, and you only see each other&rsquo;s
-        handles if you both pick each other.
+        While you wait, legal adults can optionally turn on <strong>closest listeners</strong> to discover music fans
+        whose Wrapped cards come closest to yours. They&rsquo;re clearly marked &ldquo;Not Twin&rdquo;, and social
+        handles and shared Wrapped music are only revealed when both listeners mutually opt in to connect.
       </p>
     </Guide>
   );

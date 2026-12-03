@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
     "/*": ["./src/data/cities.tsv.gz"],
     "/**": ["./src/data/cities.tsv.gz"],
   },
+  async headers() {
+    return [
+      {
+        source: "/sponsors/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
