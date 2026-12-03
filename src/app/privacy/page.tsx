@@ -51,15 +51,15 @@ export default function PrivacyPage() {
           <strong>Closest listeners (optional, youth-safety minimum age of 18):</strong> {APP_NAME} is a music-taste
           companion utility with no personal bios or in-app messaging. If you opt in to Closest listeners, you&rsquo;re
           listed only for other opted-in listeners aged 18 and over whose Wrapped card or music taste comes close to
-          yours. They see your age, star sign, approximate distance to the place on their card, and your Google account
-          profile picture (if you signed in with Google) &mdash; never your city, full name, email, or contacts. You can hide your profile picture or
+          yours. They see your age, star sign, approximate distance to the place on their card, the artists, genre and
+          song on your Wrapped card, and your Google account profile picture (if you signed in with Google) &mdash;
+          never your city, full name, email, or contacts. You can hide your profile picture or
           turn off Closest listeners at any time on the Closest page.
         </li>
         <li>
           Your chosen social handle and note are shown only to <strong>mutual matches</strong>: your audio twin (after a
           mutual match where you enabled automatic reveal or tapped &ldquo;Yes&rdquo;) and a closest listener only if
-          you both mutually connect. A closest connection also sees the music on your Wrapped card (artists, genre,
-          song, listening age) and when you usually listen.
+          you both mutually connect. A closest connection also sees your listening age and when you usually listen.
         </li>
         <li>
           A possible audio twin sees the music on your Wrapped card (artist path, genre, song, listening age) next to

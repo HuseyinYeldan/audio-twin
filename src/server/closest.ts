@@ -5,6 +5,7 @@ import {
   CLOSEST_AGE_RANGE,
   CLOSEST_MIN_AGE,
   cardMusic,
+  listenerMusic,
   closeness,
   distanceLabel,
   isClosestCandidate,
@@ -14,6 +15,7 @@ import {
   CLOSEST_LIST_SIZE,
   MAX_OPEN_PICKS,
   type CardMusic,
+  type ListenerMusic,
 } from "@/lib/closest";
 import { APP_NAME } from "@/lib/constants";
 import { generateMatchCode } from "@/lib/matching";
@@ -63,6 +65,8 @@ export interface ClosestPerson {
   isSupporter: boolean;
   /** Google profile picture URL (https only, null if hidden or unavailable). */
   avatarUrl: string | null;
+  /** The music on their Wrapped card, so people can decide before asking to match. */
+  music: ListenerMusic | null;
   /** Populated only on Music-Taste Overlap rows (only tags already on the viewer's own card). */
   musicScore?: number;
   musicTags?: string[];
@@ -133,6 +137,7 @@ function describe(
     picked,
     isSupporter: Boolean(person.plusUnlockedAt),
     avatarUrl: visibleAvatar(person),
+    music: listenerMusic(card, person.twin),
     ...(overlap && { musicScore: overlap.score, musicTags: overlap.tags }),
   };
 }

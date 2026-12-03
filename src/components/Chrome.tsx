@@ -1,3 +1,4 @@
+import { SupportLink } from "./SupportCard";
 import Link from "next/link";
 import { Suspense } from "react";
 import { APP_NAME, OPERATOR_NAME } from "@/lib/constants";
@@ -83,6 +84,7 @@ export function Footer() {
           (CC BY 4.0).
         </p>
         <div className="flex flex-wrap gap-2">
+          <SupportLink />
           <Link href="/guides" className="inline-flex min-h-10 items-center px-1 hover:text-white">
             Guides
           </Link>

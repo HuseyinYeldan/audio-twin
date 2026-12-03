@@ -8,6 +8,7 @@ import { ConfirmForm } from "@/components/ConfirmForm";
 import { Loading } from "@/components/Loading";
 import { LogoMark } from "@/components/Logo";
 import { NotTwinTag } from "@/components/NotTwinTag";
+import { SupportCard } from "@/components/SupportCard";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { WrappedShareCard } from "@/components/WrappedShareCard";
 import { isDemoMode } from "@/lib/env";
@@ -64,10 +65,6 @@ async function Status() {
               : " and you'll both be asked to say yes before any contacts are shown."}{" "}
             Check back here any time.
           </p>
-          <a href="https://buymeacoffee.com/audiotwins" target="_blank" rel="noopener noreferrer" className="pill border border-dashed border-warn text-warn hover:bg-warn/10">
-            Support the project
-          </a>
-          <sub>Your supports keeps the project alive 💚</sub>
         </div>
 
         <div className="card grid w-full grid-cols-2 gap-4 p-5 text-left">
@@ -88,6 +85,7 @@ async function Status() {
         {/* High-intent entry moved right to the top with animated green film-grain styling */}
         <ClosestEntry closest={view.closest} />
         <EqualsSponsor />
+        <SupportCard moment="waiting" />
 
         <div className="flex w-full flex-col items-center gap-3 pt-1">
           <p className="text-sm text-white/70">Your twin needs to find this app too. Spread the word.</p>
@@ -249,8 +247,8 @@ function ClosestEntry({ closest }: { closest: ClosestSummary }) {
       </form>
 
       <p className="text-xs text-white/65">
-        Free to turn on. Others see your Google avatar (hideable anytime), age, star sign and rough distance. Never
-        your city or contacts.
+        Free to turn on. Others see your Google avatar (hideable anytime), age, star sign, rough distance and your
+        card&rsquo;s artists, genre and song. Never your city or contacts.
       </p>
     </div>
   );

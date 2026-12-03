@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { declineMatchAction, feedbackAction, reportMatchAction } from "@/app/actions";
+import { SupportCard } from "@/components/SupportCard";
+import { SUPPORT_URL } from "@/lib/constants";
 import type { StatusView } from "@/server/service";
 import { MusicCompare } from "./MusicCompare";
 
@@ -11,7 +13,7 @@ type Revealed = Extract<StatusView, { state: "revealed" }>;
 export function MatchReveal({ view }: { view: Revealed }) {
   const score = useCountUp(view.score, 1200, 600);
   const [copied, setCopied] = useState<string | null>(null);
-  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState<"yes" | "no" | null>(null);
 
   async function copy(text: string, what: string) {
     await navigator.clipboard.writeText(text);
@@ -117,12 +119,23 @@ export function MatchReveal({ view }: { view: Revealed }) {
       <div className="card flex flex-col gap-3 p-5">
         <span className="font-semibold">{view.fit === "theirs" ? "Were you really their twin?" : "Was this really your twin?"}</span>
         {feedbackSent ? (
-          <span className="text-sm text-lime">Thanks! This helps us match better.</span>
+          <span className="text-sm text-lime">
+            Thanks! This helps us match better.
+            {feedbackSent === "yes" && (
+              <>
+                {" "}
+                Glad we found them for you. If you&rsquo;d like to say thanks,{" "}
+                <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  buy me a coffee ☕
+                </a>
+              </>
+            )}
+          </span>
         ) : (
           <form
             action={async (formData) => {
               await feedbackAction(formData);
-              setFeedbackSent(true);
+              setFeedbackSent(formData.get("wasTwin") === "yes" ? "yes" : "no");
             }}
             className="flex gap-2"
           >
@@ -136,6 +149,8 @@ export function MatchReveal({ view }: { view: Revealed }) {
           </form>
         )}
       </div>
+
+      <SupportCard moment="found" />
 
       <div className="flex flex-col gap-2">
         <form action={declineMatchAction} onSubmit={(e) => !confirm("Unmatch? You'll go back to searching.") && e.preventDefault()}>

@@ -8,6 +8,7 @@ import { ConfirmForm } from "@/components/ConfirmForm";
 import { ListenerAvatar } from "@/components/ListenerAvatar";
 import { Loading } from "@/components/Loading";
 import { NotTwinTag } from "@/components/NotTwinTag";
+import { SupportCard } from "@/components/SupportCard";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { TasteRarityCard } from "@/components/TasteRarityCard";
 import { WrappedShareCard } from "@/components/WrappedShareCard";
@@ -20,6 +21,7 @@ import { getClosestView, type ClosestPerson } from "@/server/closest";
 import { syncCheckoutSuccess } from "@/server/polar";
 import { ClosestMatchCard } from "./ClosestMatchCard";
 import { ClosestTabs } from "./ClosestTabs";
+import { ListenerMusicChips } from "./ListenerMusicChips";
 import { PickButton } from "./PickButton";
 import { UnlockPoller } from "./UnlockPoller";
 
@@ -80,8 +82,9 @@ async function ClosestBody({
         <ul className="card flex flex-col gap-2 p-5 text-sm text-white/80">
           <li>• Turning this on is free — see how many listeners match your Wrapped card and music taste.</li>
           <li>
-            • Others see your Google profile picture (you can hide it any time), age, star sign and approximate distance
-            to their card&rsquo;s place. Never your city, name or contacts.
+            • Others see your Google profile picture (you can hide it any time), age, star sign, approximate distance
+            to their card&rsquo;s place, and the artists, genre and song on your Wrapped card. Never your city, name or
+            contacts.
           </li>
           <li>• Browse closest and music-overlap listeners, view taste rarity, and send up to 25 requests for free.</li>
           <li>• Your free audio twin search keeps running. You can turn this off any time.</li>
@@ -117,6 +120,8 @@ async function ClosestBody({
               <ClosestMatchCard key={match.id} match={match} />
             ))}
           </ul>
+          {/* Right after a connection is the happiest moment to ask. */}
+          <SupportCard moment="closest" className="mt-2" />
         </div>
       )}
 
@@ -127,7 +132,7 @@ async function ClosestBody({
             <span className="rounded-full bg-lime/15 px-2.5 py-0.5 text-[11px] font-bold text-lime">Free match back</span>
           </div>
           <p className="text-sm text-white/70">
-            They&rsquo;d like to connect. Match back for free to reveal each other&rsquo;s contacts and Wrapped music.
+            They&rsquo;d like to connect. Match back for free to reveal each other&rsquo;s contacts.
           </p>
           <ul className="flex flex-col gap-2">
             {view.pickedMe.map((person) => (
@@ -147,6 +152,8 @@ async function ClosestBody({
       <TasteRarityCard card={view.myCard} self={view.mySelf} rarity={view.rarity} />
 
       <WrappedShareCard card={view.myCard} rarity={view.rarity} />
+
+      {view.matches.length === 0 && <SupportCard moment="closest" />}
 
       <div className="flex flex-col gap-2 border-t border-line pt-5">
         <form action={toggleHideAvatarAction} className="flex flex-col gap-2">
@@ -183,7 +190,7 @@ function Heading({ card, isPlus }: { card: TwinCard; isPlus: boolean }) {
       <p className="text-sm leading-relaxed text-white/70">
         These listeners are <strong className="text-white">not your exact audio twin</strong>. They&rsquo;re opted-in
         listeners whose card details or Wrapped music taste come closest to yours ({card.age}, {signLabel(card.sign)},
-        near {cityLabel(card.city)}). Contacts and music are only shared when you both choose to connect.
+        near {cityLabel(card.city)}). Contacts are only shared when you both choose to connect.
       </p>
     </header>
   );
@@ -217,6 +224,7 @@ function PersonRow({
           {person.youFit !== undefined && (
             <span className="text-xs text-white/60">You fit their card {person.youFit}%</span>
           )}
+          <ListenerMusicChips music={person.music} />
         </div>
       </div>
       <PickButton personId={person.id} picked={person.picked} label={label} />

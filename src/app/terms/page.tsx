@@ -52,8 +52,9 @@ export default function TermsPage() {
         for people who want to see other opted-in listeners whose Wrapped cards or music taste come closest to theirs.
         Purely as a youth-safety precaution, this optional feature is limited to listeners aged 18 and over. Opted-in
         Closest cards display your Google account profile picture (hideable at any time on
-        the Closest page), age, star sign, and approximate distance. Social handles and full Wrapped music tastes are
-        only shown when both listeners mutually choose to connect.
+        the Closest page), age, star sign, approximate distance, and the artists, genre and song on your Wrapped
+        card. Social handles, listening age and listening time are only shown when both listeners mutually choose to
+        connect.
       </p>
 
       <h2>Price</h2>

@@ -60,3 +60,6 @@ export const PLUS_PLAN_NAME = `${APP_NAME} Plus`;
 export function contactMailto(subject: string): string {
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;
 }
+
+/** Voluntary tips (Buy Me a Coffee). Tips don't unlock anything. */
+export const SUPPORT_URL = "https://buymeacoffee.com/audiotwins";

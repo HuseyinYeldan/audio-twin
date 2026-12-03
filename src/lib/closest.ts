@@ -75,8 +75,8 @@ export function distanceLabel(km: number, placeName: string): string {
 
 /**
  * The music on someone's Wrapped twin card. That card lists what they share
- * with their twin, so it reads as their own taste. Shown only to a closest
- * match (both picked each other), never in a list.
+ * with their twin, so it reads as their own taste. The full version (with
+ * listening age and time) is for a closest match; lists show ListenerMusic.
  */
 export interface CardMusic {
   /** Wrapped's "you two hop from A to B". */
@@ -98,6 +98,34 @@ export function cardMusic(card: TwinCard, listenTime: ListenTime | null): CardMu
     listenTime,
   };
   return music.artistPath || music.genre || music.song || music.listeningAge ? music : null;
+}
+
+export interface MusicItem {
+  name: string;
+  /** Also on the viewer's own card. */
+  shared: boolean;
+}
+
+/** A listener's Wrapped music for a list row, each item marked when the viewer's card has it too. */
+export interface ListenerMusic {
+  /** Wrapped's "you two hop from A to B": both artists, in order. */
+  artistPath: [MusicItem, MusicItem] | null;
+  genre: MusicItem | null;
+  song: (MusicItem & { artist: string | null }) | null;
+}
+
+export function listenerMusic(mine: TwinCard, theirs: TwinCard): ListenerMusic | null {
+  const myArtists = new Set(cardArtists(mine).map(normalizeText));
+  const artist = (name: string): MusicItem => ({ name, shared: myArtists.has(normalizeText(name)) });
+  const genreShared =
+    Boolean(mine.genre) && mine.lang === theirs.lang && normalizeText(mine.genre ?? "") === normalizeText(theirs.genre ?? "");
+  const songShared = Boolean(mine.songTitle) && normalizeText(mine.songTitle ?? "") === normalizeText(theirs.songTitle ?? "");
+  const music: ListenerMusic = {
+    artistPath: theirs.artistA && theirs.artistB ? [artist(theirs.artistA), artist(theirs.artistB)] : null,
+    genre: theirs.genre ? { name: theirs.genre, shared: genreShared } : null,
+    song: theirs.songTitle ? { name: theirs.songTitle, artist: theirs.songArtist, shared: songShared } : null,
+  };
+  return music.artistPath || music.genre || music.song ? music : null;
 }
 
 function cardArtists(card: TwinCard): string[] {

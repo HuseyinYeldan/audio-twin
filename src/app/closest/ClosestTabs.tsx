@@ -6,6 +6,7 @@ import { NotTwinTag } from "@/components/NotTwinTag";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { signLabel } from "@/lib/text";
 import type { ClosestPerson } from "@/server/closest";
+import { ListenerMusicChips } from "./ListenerMusicChips";
 import { PickButton } from "./PickButton";
 
 interface Props {
@@ -51,6 +52,13 @@ export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }:
         </span>
       </div>
 
+      {list.length > 0 && (
+        <p className="-mt-1 text-xs text-muted">
+          Music is from each person&rsquo;s Wrapped card. <span className="text-lime">Green</span> means it&rsquo;s on
+          yours too.
+        </p>
+      )}
+
       {list.length === 0 ? (
         <p className="card p-5 text-sm text-white/70">
           {tab === "closest"
@@ -78,18 +86,7 @@ export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }:
                     <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> ·{" "}
                     {person.distance}
                   </span>
-                  {tab === "music" && person.musicTags && person.musicTags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {person.musicTags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-lime/35 bg-lime/10 px-2.5 py-0.5 text-[11px] font-semibold text-lime"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  <ListenerMusicChips music={person.music} />
                 </div>
               </div>
               <PickButton personId={person.id} picked={person.picked} />

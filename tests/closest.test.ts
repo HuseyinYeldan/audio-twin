@@ -7,6 +7,7 @@ import {
   closeness,
   distanceLabel,
   isClosestCandidate,
+  listenerMusic,
   musicInCommon,
   musicOverlap,
   MAX_OPEN_PICKS,
@@ -181,11 +182,13 @@ describe("closest listeners (demo store)", () => {
       isSupporter: true,
     });
     expect(view.people[0].youFit).toBeUndefined();
-    // Standard Closest list still never leaks contacts, music, or city.
+    // Lists show their card's music, so people can decide, but never contacts, city or listening habits.
     const text = JSON.stringify(view.people);
+    expect(text).toContain("Paper Moths");
     expect(text).not.toContain("demo-sam.ig");
-    expect(text).not.toContain("Paper Moths");
     expect(text).not.toContain("Leuven");
+    expect(text).not.toContain("listeningAge");
+    expect(text).not.toContain("listenTime");
 
     // Music-taste overlap finds shared artists/genre/listening-age tags.
     expect(view.musicMatches).toHaveLength(1);
@@ -347,5 +350,25 @@ describe("closest listeners (demo store)", () => {
     const afterSync = await getClosestView("demo-sam");
     if (afterSync.state !== "on") throw new Error("expected on");
     expect(afterSync.matches[0].person.avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-alex-v2=s96-c");
+  });
+});
+
+describe("listenerMusic", () => {
+  const mine = { ...youCard, artistA: "Paper Moths", artistB: "Velvet Coast", genre: "Shoegaze", songTitle: "Glow", lang: "en" };
+
+  it("lists their card's music and marks what's on mine too", () => {
+    const music = listenerMusic(mine, { ...twinCard, artistA: "Velvet Coast", artistB: "Neon Harbor", genre: "Dream pop", songTitle: "glow", songArtist: "Mira", lang: "en" });
+    expect(music?.artistPath).toEqual([
+      { name: "Velvet Coast", shared: true },
+      { name: "Neon Harbor", shared: false },
+    ]);
+    expect(music?.genre).toEqual({ name: "Dream pop", shared: false });
+    expect(music?.song).toEqual({ name: "glow", artist: "Mira", shared: true });
+  });
+
+  it("only counts a genre as shared in the same language, and skips empty cards", () => {
+    expect(listenerMusic(mine, { ...twinCard, genre: "Shoegaze", lang: "de" })?.genre?.shared).toBe(false);
+    const empty = { ...twinCard, artistA: null, artistB: null, genre: null, songTitle: null };
+    expect(listenerMusic(mine, empty)).toBeNull();
   });
 });

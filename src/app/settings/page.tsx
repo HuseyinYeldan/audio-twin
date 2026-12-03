@@ -1,3 +1,4 @@
+import { SupportCard } from "@/components/SupportCard";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -69,6 +70,8 @@ async function SettingsBody() {
 
       {details && <EditDetails self={details.self} changesLeft={details.changesLeft} />}
       {contacts && <EditContacts contacts={contacts.contacts} note={contacts.note} />}
+
+      <SupportCard moment="settings" />
 
       <section className="card flex flex-col gap-3 border-coral/40 p-5">
         <h2 className="display text-lg">Delete my data</h2>
