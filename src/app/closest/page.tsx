@@ -149,8 +149,13 @@ async function ClosestBody({
       <WrappedShareCard card={view.myCard} rarity={view.rarity} />
 
       <div className="flex flex-col gap-2 border-t border-line pt-5">
-        <form action={toggleHideAvatarAction}>
+        <form action={toggleHideAvatarAction} className="flex flex-col gap-2">
           <input type="hidden" name="hide" value={view.hideAvatar ? "0" : "1"} />
+          <p className="text-center text-xs text-muted">
+            {view.hideAvatar
+              ? "Your Google profile picture is hidden. Others see a plain icon instead."
+              : "Others in these lists see your Google profile picture."}
+          </p>
           <button className="pill pill-ghost w-full text-sm">
             {view.hideAvatar ? "Show my Google profile picture" : "Hide my Google profile picture"}
           </button>
