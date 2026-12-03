@@ -33,6 +33,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: HOME_TITLE, description: SITE_DESCRIPTION },
   formatDetection: { telephone: false },
+  // Proves to Google AdSense that we own the site. Loads nothing by itself.
+  other: { "google-adsense-account": "ca-pub-5450084882611529" },
 };
 
 export const viewport: Viewport = {
