@@ -36,7 +36,7 @@ export function EmailSignIn({ next }: { next: string }) {
     if (sendError) {
       setError(
         sendError.status === 429
-          ? "Too many codes asked for. Wait a minute and try again."
+          ? "Email sign-in is busy right now. Try again later, or continue with Google above."
           : "We couldn't send the code. Check the address and try again.",
       );
       return;
@@ -112,7 +112,7 @@ export function EmailSignIn({ next }: { next: string }) {
         type="text"
         inputMode="numeric"
         autoComplete="one-time-code"
-        placeholder="123456"
+        placeholder="12345678"
         maxLength={10}
         value={code}
         onChange={(e) => setCode(e.target.value)}
