@@ -13,15 +13,15 @@ import {
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `Simple, transparent pricing for ${APP_NAME}. Core Wrapped audio twin matching is free, with an optional one-time ${PLUS_PLAN_NAME} analytics upgrade.`,
+  description: `Simple, transparent pricing for ${APP_NAME}. Core Wrapped audio twin matching is free forever, with an optional ${PLUS_PRICE_USD} one-time ${PLUS_PLAN_NAME} upgrade.`,
   alternates: { canonical: "/pricing" },
   openGraph: { title: `Pricing · ${APP_NAME}`, url: "/pricing" },
 };
 
 const FREE_FEATURES = [
   "Browser-only OCR for Spotify Wrapped 2026 twin cards (screenshots never leave your device)",
-  "Exact audio twin matching with mutual consent reveal",
-  "Standard closest-listener discovery (up to 10 compatible listeners, 5 active requests)",
+  "Exact audio twin matching with mutual consent reveal — free forever",
+  "Free match-back whenever another closest listener picks you",
   "Shareable search link and one-tap full data deletion at any time",
 ];
 
@@ -53,7 +53,7 @@ const PRICING_JSON_LD = {
       price: PLUS_PRICE_AMOUNT,
       priceCurrency: "USD",
       description:
-        "One-time digital upgrade unlocking music-taste overlap discovery, taste rarity analytics, expanded compatibility limits, and custom 9:16 share cards.",
+        "One-time digital upgrade unlocking music-taste overlap discovery, taste rarity analytics, up to 50 closest listeners and 25 requests, high-resolution 9:16 share cards, and a Supporter badge.",
     },
   ],
 };
@@ -66,8 +66,8 @@ export default function PricingPage() {
         <h1 className="display text-4xl sm:text-5xl">Simple, one-time pricing</h1>
         <p className="max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
           Finding your Spotify Wrapped audio twin is always free. Upgrade once with{" "}
-          <strong className="text-white">{PLUS_PLAN_NAME}</strong> for deeper music-taste analytics, artist-overlap
-          discovery, and expanded compatibility tools.
+          <strong className="text-white">{PLUS_PLAN_NAME}</strong> for music-taste overlap discovery, live taste rarity
+          analytics, expanded compatibility limits, and HD 9:16 Wrapped share cards.
         </p>
       </header>
 
@@ -112,8 +112,8 @@ export default function PricingPage() {
               <span className="text-sm text-muted">USD · one-time payment</span>
             </div>
             <p className="text-sm text-white/70">
-              Unlock advanced music-taste analytics, artist &amp; genre compatibility, and expanded limits — no
-              subscription.
+              Unlock closest-listener &amp; music-taste overlap discovery, taste rarity analytics, and HD 9:16 story
+              cards — no subscription.
             </p>
           </div>
 
@@ -129,11 +129,11 @@ export default function PricingPage() {
           </ul>
 
           <div className="flex flex-col gap-2">
-            <Link href="/find" className="pill pill-primary w-full">
-              Upload card &amp; unlock Plus
+            <Link href="/api/checkout/polar" className="pill pill-primary w-full">
+              Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD}
             </Link>
             <p className="text-center text-xs text-muted">
-              Sign in and upload your Wrapped card first; you can upgrade from your status page at any time.
+              One-time checkout via Polar.sh. Unlocks immediately on your Google account.
             </p>
           </div>
         </div>
@@ -142,10 +142,10 @@ export default function PricingPage() {
       <section className="card flex flex-col gap-4 p-6 text-sm leading-relaxed text-white/75 sm:p-8">
         <h2 className="display text-xl text-white">Billing, taxes &amp; refunds</h2>
         <p>
-          {APP_NAME} is operated by <strong className="text-white">{OPERATOR_NAME}</strong>. Our order process is
-          conducted by our online reseller <strong className="text-white">Paddle.com</strong>. Paddle.com is the
-          Merchant of Record for all our orders, handles checkout and applicable local VAT or sales tax based on your
-          location, and assists with billing inquiries and returns.
+          {APP_NAME} is operated by <strong className="text-white">{OPERATOR_NAME}</strong>. Payments and checkout are
+          processed securely by <strong className="text-white">Polar.sh</strong> (Polar Software, Inc.), our Merchant
+          of Record, which calculates and collects applicable local VAT or sales tax based on your location and issues
+          order receipts.
         </p>
         <p>
           Every {PLUS_PLAN_NAME} purchase is covered by our{" "}

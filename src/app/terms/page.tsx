@@ -67,9 +67,8 @@ export default function TermsPage() {
         .
       </p>
       <p>
-        Our order process is conducted by our online reseller <strong>Paddle.com</strong>. Paddle.com is the Merchant
-        of Record for all our orders. Paddle provides all customer service inquiries and handles returns. Purchases are
-        also subject to Paddle&rsquo;s Buyer Terms and our{" "}
+        Our order process is conducted by our Merchant of Record, <strong>Polar.sh</strong> (Polar Software, Inc.),
+        which handles payment processing, applicable VAT or sales tax, and receipts. Purchases are covered by our{" "}
         <Link href="/refunds" className="text-lime underline hover:text-white">
           14-day Refund Policy
         </Link>

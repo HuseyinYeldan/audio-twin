@@ -9,12 +9,24 @@ import type {
   SelfDetails,
   Submission,
   SubmissionStatus,
+  TasteRarity,
 } from "@/lib/types";
 
-export type NewSubmission = Omit<Submission, "id" | "createdAt" | "status" | "closestOptIn" | "selfChanges"> & { ocrRaw: unknown };
+export type NewSubmission = Omit<
+  Submission,
+  "id" | "createdAt" | "status" | "closestOptIn" | "selfChanges" | "plusUnlockedAt"
+> & { ocrRaw: unknown };
 export type NewMatch = Omit<Match, "id" | "createdAt">;
 export type NewClosestMatch = Omit<ClosestMatch, "id" | "createdAt" | "status">;
 export type MatchPatch = Partial<{ status: MatchStatus; aAccepted: boolean; bAccepted: boolean }>;
+export interface GrantPlusInput {
+  userId: string;
+  provider: string;
+  providerOrderId?: string | null;
+  providerCustomerId?: string | null;
+  amountCents?: number | null;
+  currency?: string | null;
+}
 export interface UserEmail {
   email: string;
   createdAt: string;
@@ -43,6 +55,16 @@ export interface Repo {
   setClosestOptIn(submissionId: string, on: boolean): Promise<void>;
   /** Searching, opted-in submissions (not the subject's) whose own age is within [minAge, maxAge]. */
   findClosestCandidates(subject: Submission, minAge: number, maxAge: number): Promise<Submission[]>;
+  /** Searching, opted-in adult submissions sharing an artist, genre, or song with the subject's card. */
+  findMusicOverlapCandidates(subject: Submission, limit?: number): Promise<Submission[]>;
+  /** Live aggregate rarity counts across all submissions for Taste Rarity Analytics. */
+  getTasteRarity(subject: Submission): Promise<TasteRarity>;
+  /** TwinFinder Plus entitlement checks and webhook idempotency. */
+  hasPlus(userId: string): Promise<boolean>;
+  grantPlus(input: GrantPlusInput): Promise<void>;
+  revokePlusByOrder(providerOrderId: string): Promise<void>;
+  /** Returns true if this webhook delivery id is new; false if already processed. */
+  recordWebhookEvent(webhookId: string, provider: string, eventType: string): Promise<boolean>;
   /** Picks this submission made (outgoing) and received (incoming), as the other submission's id. */
   listClosestPicks(submissionId: string): Promise<{ outgoing: string[]; incoming: string[] }>;
   insertClosestPick(fromSub: string, toSub: string): Promise<void>;

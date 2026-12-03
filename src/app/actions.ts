@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { contactsUpdateSchema, selfUpdateSchema, submissionSchema } from "@/lib/validation";
 import { DEMO_COOKIE, DEMO_USERS, requireAdmin, requireUser, safeNext } from "@/server/auth";
 import * as closest from "@/server/closest";
+import { getRepo } from "@/server/repo";
 import * as service from "@/server/service";
 
 // Actions change data, so they ask the Auth server rather than trust the token alone.
@@ -117,6 +118,13 @@ export async function simulateTwinAction(): Promise<void> {
   if (!isDemoMode()) return;
   const user = await requireUser("/status", STRICT);
   await service.simulateTwin(user.id);
+  refresh();
+}
+
+export async function demoUnlockPlusAction(): Promise<void> {
+  if (!isDemoMode()) return;
+  const user = await requireUser("/closest", STRICT);
+  await getRepo().grantPlus({ userId: user.id, provider: "demo", amountCents: 299, currency: "usd" });
   refresh();
 }
 

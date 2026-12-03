@@ -1,6 +1,16 @@
-// "Match closest user": scoring, and the pick/match flow against the in-memory (demo) repo.
+// "Closest listeners" & TwinFinder Plus: scoring, blurred paywall, free match-back,
+// Music-Taste Overlap Discovery, Taste Rarity, and pick/match flows against memory repo.
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildClosestMessage, cardMusic, closeness, distanceLabel, isClosestCandidate, MAX_OPEN_PICKS, musicInCommon } from "@/lib/closest";
+import {
+  buildClosestMessage,
+  cardMusic,
+  closeness,
+  distanceLabel,
+  isClosestCandidate,
+  musicInCommon,
+  musicOverlap,
+  PLUS_MAX_OPEN_PICKS,
+} from "@/lib/closest";
 import type { SelfDetails, TwinCard } from "@/lib/types";
 import {
   endClosestMatch,
@@ -16,9 +26,10 @@ import { ANTWERP, ISTANBUL, LEUVEN, twinCard, twinSelf, youCard, youSelf } from 
 beforeEach(() => {
   const store = (globalThis as { __twinFinderMemory?: Record<string, unknown> }).__twinFinderMemory;
   if (store) {
-    for (const key of ["submissions", "contacts", "matches", "feedback", "closestMatches"]) {
-      (store[key] as Map<string, unknown>).clear();
+    for (const key of ["submissions", "contacts", "matches", "feedback", "closestMatches", "plusEntitlements"]) {
+      (store[key] as Map<string, unknown> | undefined)?.clear();
     }
+    (store.webhookEvents as Set<string> | undefined)?.clear();
     store.reports = [];
     store.closestPicks = [];
     store.closestReports = [];
@@ -28,7 +39,7 @@ beforeEach(() => {
 /** A card about someone else entirely, so nobody here is anyone's twin. */
 const elsewhere: TwinCard = { ...twinCard, age: 60, sign: "aries", city: ANTWERP, joinYear: null, joinMonth: null };
 
-async function addUser(userId: string, self: SelfDetails, twin: TwinCard, optIn = true) {
+async function addUser(userId: string, self: SelfDetails, twin: TwinCard, optIn = true, plus = false) {
   const repo = getRepo();
   await repo.replaceContacts(userId, [{ platform: "instagram", handle: `${userId}.ig`, isPreferred: true }]);
   const sub = await repo.insertSubmission({
@@ -40,6 +51,7 @@ async function addUser(userId: string, self: SelfDetails, twin: TwinCard, optIn 
     contactNote: null,
     ocrRaw: null,
   });
+  if (plus) await repo.grantPlus({ userId, provider: "polar", providerOrderId: `ord-${userId}` });
   if (optIn) await setClosestOptIn(userId, true);
   return sub;
 }
@@ -94,41 +106,104 @@ describe("music on a closest match", () => {
     expect(musicInCommon(youCard, { ...theirs, lang: "de" })).toEqual(["velvet  coast", "Paper Moths"]);
     expect(buildClosestMessage("CLOSE-1234", "TwinFinder", ["Paper Moths"])).toContain("we both like Paper Moths");
   });
+
+  it("scores music overlap across artists, genre, song, and listening age", () => {
+    const theirs: TwinCard = {
+      ...elsewhere,
+      artistA: "Paper Moths",
+      artistB: "Other",
+      genre: "Shoegaze",
+      listeningAgeDecade: 30,
+    };
+    const overlap = musicOverlap(youCard, theirs);
+    expect(overlap.hasCoreMatch).toBe(true);
+    expect(overlap.score).toBe(85);
+    expect(overlap.tags).toEqual(["Paper Moths", "Shoegaze", "30s listening age"]);
+
+    const decadeOnly: TwinCard = {
+      ...elsewhere,
+      artistA: "Nobody",
+      artistB: "Else",
+      genre: "Jazz",
+      listeningAgeDecade: 30,
+    };
+    expect(musicOverlap(youCard, decadeOnly).hasCoreMatch).toBe(false);
+  });
 });
 
-describe("closest users (demo store)", () => {
-  it("is off until turned on, and lists only people who turned it on", async () => {
-    await addUser("demo-alex", youSelf, youCard, false);
-    await addUser("demo-sam", nearYourCard, elsewhere);
-    await addUser("demo-robin", { ...nearYourCard, age: 26 }, elsewhere, false);
+describe("closest listeners & TwinFinder Plus (demo store)", () => {
+  it("redacts candidate details for free users while showing real counts and previews", async () => {
+    await addUser("demo-alex", youSelf, youCard, false, false);
+    const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, true);
 
     expect((await getClosestView("demo-alex")).state).toBe("off");
     await setClosestOptIn("demo-alex", true);
+    const freeView = await getClosestView("demo-alex");
+    if (freeView.state !== "on") throw new Error("expected on");
+    expect(freeView.isPlus).toBe(false);
+    expect(freeView.people).toHaveLength(0);
+    expect(freeView.musicMatches).toHaveLength(0);
+    expect(freeView.totalClosestCount).toBe(1);
+    expect(freeView.lockedClosest).toHaveLength(1);
+    expect(freeView.lockedClosest[0].isSupporter).toBe(true);
+    // Free users cannot initiate a new pick.
+    expect((await pickClosest("demo-alex", sam.id)).ok).toBe(false);
+    // Nothing identifying leaks into the redacted payload.
+    const serialized = JSON.stringify(freeView.lockedClosest);
+    expect(serialized).not.toContain(sam.id);
+    expect(serialized).not.toContain("demo-sam");
+    expect(serialized).not.toContain("Leuven");
+  });
+
+  it("unlocks unblurred lists, music overlap, rarity stats, and supporter badge for Plus users", async () => {
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    await addUser("demo-sam", nearYourCard, elsewhere, true, true);
+    await addUser("demo-robin", { ...nearYourCard, age: 26 }, elsewhere, false, false);
+
     const view = await getClosestView("demo-alex");
     if (view.state !== "on") throw new Error("expected on");
+    expect(view.isPlus).toBe(true);
     expect(view.people).toHaveLength(1);
-    expect(view.people[0]).toMatchObject({ age: 27, sign: "gemini", signOk: true, distance: "within 25 km of Brussels" });
+    expect(view.people[0]).toMatchObject({
+      age: 27,
+      sign: "gemini",
+      signOk: true,
+      distance: "within 25 km of Brussels",
+      isSupporter: true,
+    });
     expect(view.people[0].youFit).toBeUndefined();
-    // No contacts, music or city in the list.
+    // Standard Closest list still never leaks contacts, music, or city.
     const text = JSON.stringify(view.people);
     expect(text).not.toContain("demo-sam.ig");
     expect(text).not.toContain("Paper Moths");
     expect(text).not.toContain("Leuven");
+
+    // Music-taste overlap finds shared artists/genre/listening-age tags.
+    expect(view.musicMatches).toHaveLength(1);
+    expect(view.musicMatches[0].musicTags).toContain("Paper Moths");
+    expect(view.rarity.totalCards).toBe(3);
   });
 
-  it("matches two people who pick each other, and shows contacts only then", async () => {
-    await addUser("demo-alex", youSelf, youCard);
-    // Sam's own card is close to Alex (24, Sagittarius, Istanbul), so Alex is in Sam's list too.
-    const sam = await addUser("demo-sam", nearYourCard, { ...elsewhere, age: 24, sign: "sagittarius", city: ISTANBUL });
+  it("lets a free recipient match back when a Plus user picks them, and reveals contacts only then", async () => {
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    // Sam is FREE (plus = false), and Sam's card fits Alex.
+    const sam = await addUser(
+      "demo-sam",
+      nearYourCard,
+      { ...elsewhere, age: 24, sign: "sagittarius", city: ISTANBUL },
+      true,
+      false,
+    );
     const alex = await getRepo().getSubmissionByUser("demo-alex");
 
     expect(await pickClosest("demo-alex", sam.id)).toEqual({ ok: true, matched: false });
     const samView = await getClosestView("demo-sam");
     if (samView.state !== "on") throw new Error("expected on");
+    expect(samView.isPlus).toBe(false);
+    // Sam sees Alex under Picked you with Supporter badge, and can match back for FREE!
     expect(samView.pickedMe.map((p) => p.id)).toEqual([alex!.id]);
-    // Sam sees how close Sam comes to Alex's card: why Alex picked them.
+    expect(samView.pickedMe[0].isSupporter).toBe(true);
     expect(samView.pickedMe[0].youFit).toBe(closeness(nearYourCard, youCard).score);
-    expect(samView.people.map((p) => p.id)).not.toContain(alex!.id);
     expect(JSON.stringify(samView)).not.toContain("demo-alex.ig");
 
     expect(await pickClosest("demo-sam", alex!.id)).toEqual({ ok: true, matched: true });
@@ -137,24 +212,27 @@ describe("closest users (demo store)", () => {
     expect(alexView.matches).toHaveLength(1);
     expect(alexView.matches[0].contacts.map((c) => c.display)).toEqual(["@demo-sam.ig"]);
     expect(alexView.matches[0].code).toMatch(/^CLOSE-\d{4}$/);
-    // Scored both ways, and their music is there to talk about.
     expect(alexView.matches[0].person.closeness).toBe(closeness(nearYourCard, youCard).score);
     expect(alexView.matches[0].person.youFit).toBe(closeness(youSelf, sam.twin).score);
     expect(alexView.matches[0].music?.artistPath).toEqual(["Paper Moths", "Velvet Coast"]);
     expect(alexView.matches[0].inCommon).toEqual(["Paper Moths", "Velvet Coast", "Shoegaze"]);
     expect(alexView.people).toHaveLength(0);
 
+    // Free user Sam ALSO keeps seeing their active match.
+    const samAfter = await getClosestView("demo-sam");
+    if (samAfter.state !== "on") throw new Error("expected on");
+    expect(samAfter.matches).toHaveLength(1);
+
     // The twin search carries on: a closest match isn't a twin match.
     const status = await getStatusView("demo-alex");
     expect(status.state).toBe("searching");
-    if (status.state === "searching") expect(status.closest).toMatchObject({ on: true, matched: 1 });
+    if (status.state === "searching") expect(status.closest).toMatchObject({ on: true, isPlus: true, matched: 1 });
   });
 
   it("never lists a pair again after an unmatch", async () => {
-    await addUser("demo-alex", youSelf, youCard);
-    const sam = await addUser("demo-sam", nearYourCard, elsewhere);
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, false);
     const alex = (await getRepo().getSubmissionByUser("demo-alex"))!;
-    // Alex isn't in Sam's list (Sam's card is about someone else), but Sam can answer Alex's pick.
     expect((await pickClosest("demo-sam", alex.id)).ok).toBe(false);
     await pickClosest("demo-alex", sam.id);
     expect(await pickClosest("demo-sam", alex.id)).toEqual({ ok: true, matched: true });
@@ -170,8 +248,8 @@ describe("closest users (demo store)", () => {
   });
 
   it("leaves every list and drops requests when turned off", async () => {
-    await addUser("demo-alex", youSelf, youCard);
-    const sam = await addUser("demo-sam", nearYourCard, elsewhere);
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, false);
     await pickClosest("demo-alex", sam.id);
     await setClosestOptIn("demo-sam", false);
 
@@ -183,23 +261,38 @@ describe("closest users (demo store)", () => {
   });
 
   it("is for adults only", async () => {
-    await addUser("demo-alex", { ...youSelf, age: 16 }, youCard, false);
+    await addUser("demo-alex", { ...youSelf, age: 16 }, youCard, false, true);
     expect((await setClosestOptIn("demo-alex", true)).ok).toBe(false);
     expect((await getClosestView("demo-alex")).state).toBe("not_allowed");
     const status = await getStatusView("demo-alex");
     if (status.state === "searching") expect(status.closest.allowed).toBe(false);
   });
 
-  it("refuses people outside the list and caps open requests", async () => {
-    await addUser("demo-alex", youSelf, youCard);
-    const far = await addUser("far", { ...nearYourCard, age: 40 }, elsewhere);
-    expect((await pickClosest("demo-alex", far.id)).ok).toBe(false);
+  it("refuses ineligible targets, caps Plus requests at 25, and revokes on refund", async () => {
+    const repo = getRepo();
+    await addUser("demo-alex", youSelf, youCard, true, true);
+    const farNoMusic = await addUser(
+      "far",
+      { ...nearYourCard, age: 40 },
+      { ...elsewhere, artistA: "Unrelated A", artistB: "Unrelated B", genre: "Classical", songTitle: null },
+    );
+    expect((await pickClosest("demo-alex", farNoMusic.id)).ok).toBe(false);
 
     const people = [];
-    for (let i = 0; i <= MAX_OPEN_PICKS; i += 1) people.push(await addUser(`near-${i}`, nearYourCard, elsewhere));
-    for (const p of people.slice(0, MAX_OPEN_PICKS)) expect((await pickClosest("demo-alex", p.id)).ok).toBe(true);
-    expect((await pickClosest("demo-alex", people[MAX_OPEN_PICKS].id)).ok).toBe(false);
+    for (let i = 0; i <= PLUS_MAX_OPEN_PICKS; i += 1) {
+      people.push(await addUser(`near-${i}`, nearYourCard, elsewhere));
+    }
+    for (const p of people.slice(0, PLUS_MAX_OPEN_PICKS)) {
+      expect((await pickClosest("demo-alex", p.id)).ok).toBe(true);
+    }
+    expect((await pickClosest("demo-alex", people[PLUS_MAX_OPEN_PICKS].id)).ok).toBe(false);
     await unpickClosest("demo-alex", people[0].id);
-    expect((await pickClosest("demo-alex", people[MAX_OPEN_PICKS].id)).ok).toBe(true);
+    expect((await pickClosest("demo-alex", people[PLUS_MAX_OPEN_PICKS].id)).ok).toBe(true);
+
+    // Webhook idempotency + order refund revokes Plus cleanly.
+    expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(true);
+    expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(false);
+    await repo.revokePlusByOrder("ord-demo-alex");
+    expect(await repo.hasPlus("demo-alex")).toBe(false);
   });
 });

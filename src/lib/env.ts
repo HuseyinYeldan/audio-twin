@@ -27,3 +27,8 @@ export function isAdminEmail(email: string | null | undefined): boolean {
     .filter(Boolean);
   return admins.includes(email.trim().toLowerCase());
 }
+
+/** Polar checkout is ready when an access token and product id are configured. */
+export function isPolarConfigured(): boolean {
+  return Boolean(process.env.POLAR_ACCESS_TOKEN && process.env.POLAR_PRODUCT_ID);
+}

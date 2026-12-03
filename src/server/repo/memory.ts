@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
+import { CLOSEST_MIN_AGE, musicOverlap } from "@/lib/closest";
 import type { Contact } from "@/lib/contacts";
-import type { ClosestMatch, Match, Report, Submission, SubmissionStatus } from "@/lib/types";
-import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo } from "./types";
+import { normalizeText } from "@/lib/text";
+import type { ClosestMatch, Match, Report, Submission, SubmissionStatus, TasteRarity } from "@/lib/types";
+import type { GrantPlusInput, MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo } from "./types";
+
+interface MemoryPlusRecord {
+  unlockedAt: string;
+  revokedAt: string | null;
+  providerOrderId: string | null;
+}
 
 interface MemoryState {
   submissions: Map<string, Submission>;
@@ -12,6 +20,8 @@ interface MemoryState {
   feedback: Map<string, boolean>;
   closestPicks: Array<{ from: string; to: string }>;
   closestMatches: Map<string, ClosestMatch>;
+  plusEntitlements: Map<string, MemoryPlusRecord>;
+  webhookEvents: Set<string>;
 }
 
 // Survives dev-server hot reloads; resets when the server restarts.
@@ -24,10 +34,14 @@ const state: MemoryState = (globalStore.__twinFinderMemory ??= {
   feedback: new Map(),
   closestPicks: [],
   closestMatches: new Map(),
+  plusEntitlements: new Map(),
+  webhookEvents: new Set(),
 });
-// A store from before closest matches existed (dev hot reload).
+// A store from before newer fields existed (dev hot reload).
 state.closestPicks ??= [];
 state.closestMatches ??= new Map();
+state.plusEntitlements ??= new Map();
+state.webhookEvents ??= new Set();
 // Reports stored before they had ids and could be resolved.
 state.reports = state.reports.map((r) => ({
   ...r,
@@ -72,12 +86,14 @@ export const memoryRepo: Repo = {
   async insertSubmission(input: NewSubmission) {
     const { ocrRaw: _ocrRaw, ...rest } = input;
     void _ocrRaw;
+    const ent = state.plusEntitlements.get(input.userId);
     const sub: Submission = {
       ...clone(rest),
       id: randomUUID(),
       status: "searching",
       closestOptIn: false,
       selfChanges: 0,
+      plusUnlockedAt: ent && !ent.revokedAt ? ent.unlockedAt : null,
       createdAt: new Date().toISOString(),
     };
     state.submissions.set(sub.id, sub);
@@ -133,6 +149,91 @@ export const memoryRepo: Repo = {
           s.self.age <= maxAge,
       )
       .map(clone);
+  },
+
+  async findMusicOverlapCandidates(subject, limit = 200) {
+    return [...state.submissions.values()]
+      .filter(
+        (s) =>
+          s.closestOptIn &&
+          s.status === "searching" &&
+          s.userId !== subject.userId &&
+          s.self.age >= CLOSEST_MIN_AGE &&
+          musicOverlap(subject.twin, s.twin).hasCoreMatch,
+      )
+      .slice(0, limit)
+      .map(clone);
+  },
+
+  async getTasteRarity(subject): Promise<TasteRarity> {
+    const all = [...state.submissions.values()];
+    const normA = subject.twin.artistA ? normalizeText(subject.twin.artistA) : "";
+    const normB = subject.twin.artistB ? normalizeText(subject.twin.artistB) : "";
+    const normG = subject.twin.genre ? normalizeText(subject.twin.genre) : "";
+    const normS = subject.twin.songTitle ? normalizeText(subject.twin.songTitle) : "";
+    let artistACount = 0;
+    let artistBCount = 0;
+    let artistBridgeCount = 0;
+    let genreCount = 0;
+    let songCount = 0;
+    let listeningAgeCount = 0;
+    let lookingForMeCount = 0;
+    for (const sub of all) {
+      const sa = sub.twin.artistA ? normalizeText(sub.twin.artistA) : "";
+      const sb = sub.twin.artistB ? normalizeText(sub.twin.artistB) : "";
+      if (normA && (sa === normA || sb === normA)) artistACount += 1;
+      if (normB && (sa === normB || sb === normB)) artistBCount += 1;
+      if (normA && normB && ((sa === normA && sb === normB) || (sa === normB && sb === normA))) artistBridgeCount += 1;
+      if (normG && sub.twin.lang === subject.twin.lang && sub.twin.genre && normalizeText(sub.twin.genre) === normG) genreCount += 1;
+      if (normS && sub.twin.songTitle && normalizeText(sub.twin.songTitle) === normS) songCount += 1;
+      if (subject.twin.listeningAgeDecade !== null && sub.twin.listeningAgeDecade === subject.twin.listeningAgeDecade) listeningAgeCount += 1;
+      if (sub.status === "searching" && sub.twin.age === subject.self.age && sub.twin.sign === subject.self.sign) lookingForMeCount += 1;
+    }
+    return {
+      totalCards: all.length,
+      artistACount,
+      artistBCount,
+      artistBridgeCount,
+      genreCount,
+      songCount,
+      listeningAgeCount,
+      lookingForMeCount,
+    };
+  },
+
+  async hasPlus(userId) {
+    const ent = state.plusEntitlements.get(userId);
+    return Boolean(ent && !ent.revokedAt);
+  },
+
+  async grantPlus(input: GrantPlusInput) {
+    const unlockedAt = new Date().toISOString();
+    state.plusEntitlements.set(input.userId, {
+      unlockedAt,
+      revokedAt: null,
+      providerOrderId: input.providerOrderId ?? null,
+    });
+    for (const sub of state.submissions.values()) {
+      if (sub.userId === input.userId) sub.plusUnlockedAt = unlockedAt;
+    }
+  },
+
+  async revokePlusByOrder(providerOrderId) {
+    const now = new Date().toISOString();
+    for (const [userId, ent] of state.plusEntitlements) {
+      if (ent.providerOrderId === providerOrderId) {
+        ent.revokedAt = now;
+        for (const sub of state.submissions.values()) {
+          if (sub.userId === userId) sub.plusUnlockedAt = null;
+        }
+      }
+    }
+  },
+
+  async recordWebhookEvent(webhookId) {
+    if (state.webhookEvents.has(webhookId)) return false;
+    state.webhookEvents.add(webhookId);
+    return true;
   },
 
   async listClosestPicks(id) {
@@ -307,5 +408,6 @@ export const memoryRepo: Repo = {
         closestMatchId: r.closestMatchId && state.closestMatches.has(r.closestMatchId) ? r.closestMatchId : null,
       }));
     for (const key of state.feedback.keys()) if (key.endsWith(`:${userId}`)) state.feedback.delete(key);
+    state.plusEntitlements.delete(userId);
   },
 };

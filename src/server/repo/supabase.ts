@@ -2,8 +2,8 @@ import "server-only";
 import type { Contact, Platform } from "@/lib/contacts";
 import { countryName } from "@/lib/country";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import type { City, ClosestMatch, ListenTime, Match, Report, Sign, Submission } from "@/lib/types";
-import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo, UserEmail } from "./types";
+import type { City, ClosestMatch, ListenTime, Match, Report, Sign, Submission, TasteRarity } from "@/lib/types";
+import type { GrantPlusInput, MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo, UserEmail } from "./types";
 
 // All access goes through the service-role client, after the server has
 // authorised the user. RLS (supabase/migrations) blocks direct client access.
@@ -81,6 +81,7 @@ function toSubmission(row: Row): Submission {
     contactNote: s(row.contact_note),
     closestOptIn: Boolean(row.closest_opt_in),
     selfChanges: Number(row.self_changes ?? 0),
+    plusUnlockedAt: s(row.plus_unlocked_at),
     createdAt: String(row.created_at),
   };
 }
@@ -147,6 +148,14 @@ export const supabaseRepo: Repo = {
   },
 
   async insertSubmission(input: NewSubmission) {
+    const ent = check(
+      await db()
+        .from("plus_entitlements")
+        .select("unlocked_at")
+        .eq("user_id", input.userId)
+        .is("revoked_at", null)
+        .maybeSingle(),
+    );
     const row = check(
       await db()
         .from("submissions")
@@ -177,6 +186,7 @@ export const supabaseRepo: Repo = {
           ocr_raw: input.ocrRaw,
           edited_fields: input.editedFields,
           auto_reveal: input.autoReveal,
+          plus_unlocked_at: ent?.unlocked_at ?? null,
         })
         .select("*")
         .single(),
@@ -263,9 +273,123 @@ export const supabaseRepo: Repo = {
         .neq("user_id", subject.userId)
         .gte("self_age", minAge)
         .lte("self_age", maxAge)
+        .order("plus_unlocked_at", { ascending: false, nullsFirst: false })
         .limit(500),
     );
     return rows.map(toSubmission);
+  },
+
+  async findMusicOverlapCandidates(subject, limit = 200) {
+    const artists = [subject.twin.artistA, subject.twin.artistB, subject.twin.songArtist].filter(
+      (a): a is string => Boolean(a?.trim()),
+    );
+    if (artists.length === 0 && !subject.twin.genre?.trim() && !subject.twin.songTitle?.trim()) return [];
+    const rows = rowsOf<Row>(
+      await db().rpc("find_music_overlap_candidates", {
+        p_exclude_user_id: subject.userId,
+        p_artists: artists,
+        p_genre: subject.twin.genre,
+        p_song_title: subject.twin.songTitle,
+        p_card_lang: subject.twin.lang,
+        p_limit: limit,
+      }),
+    );
+    return rows.map(toSubmission);
+  },
+
+  async getTasteRarity(subject): Promise<TasteRarity> {
+    const rows = rowsOf<Row>(
+      await db().rpc("get_taste_rarity", {
+        p_self_age: subject.self.age,
+        p_self_sign: subject.self.sign,
+        p_artist_a: subject.twin.artistA,
+        p_artist_b: subject.twin.artistB,
+        p_genre: subject.twin.genre,
+        p_song_title: subject.twin.songTitle,
+        p_listening_age: subject.twin.listeningAgeDecade,
+        p_card_lang: subject.twin.lang,
+      }),
+    );
+    const r = rows[0] ?? {};
+    return {
+      totalCards: Number(r.total_cards ?? 0),
+      artistACount: Number(r.artist_a_count ?? 0),
+      artistBCount: Number(r.artist_b_count ?? 0),
+      artistBridgeCount: Number(r.artist_bridge_count ?? 0),
+      genreCount: Number(r.genre_count ?? 0),
+      songCount: Number(r.song_count ?? 0),
+      listeningAgeCount: Number(r.listening_age_count ?? 0),
+      lookingForMeCount: Number(r.looking_for_me_count ?? 0),
+    };
+  },
+
+  async hasPlus(userId) {
+    const row = check(
+      await db()
+        .from("plus_entitlements")
+        .select("user_id")
+        .eq("user_id", userId)
+        .is("revoked_at", null)
+        .maybeSingle(),
+    );
+    return Boolean(row);
+  },
+
+  async grantPlus(input: GrantPlusInput) {
+    const now = new Date().toISOString();
+    check(
+      await db()
+        .from("plus_entitlements")
+        .upsert(
+          {
+            user_id: input.userId,
+            provider: input.provider,
+            provider_order_id: input.providerOrderId ?? null,
+            provider_customer_id: input.providerCustomerId ?? null,
+            amount_cents: input.amountCents ?? null,
+            currency: input.currency ?? null,
+            unlocked_at: now,
+            revoked_at: null,
+          },
+          { onConflict: "user_id" },
+        ),
+    );
+    check(
+      await db()
+        .from("submissions")
+        .update({ plus_unlocked_at: now, updated_at: now })
+        .eq("user_id", input.userId),
+    );
+  },
+
+  async revokePlusByOrder(providerOrderId) {
+    const now = new Date().toISOString();
+    const rows = rowsOf<{ user_id: string }>(
+      await db()
+        .from("plus_entitlements")
+        .update({ revoked_at: now })
+        .eq("provider_order_id", providerOrderId)
+        .is("revoked_at", null)
+        .select("user_id"),
+    );
+    const userIds = rows.map((r) => String(r.user_id));
+    if (userIds.length > 0) {
+      check(
+        await db()
+          .from("submissions")
+          .update({ plus_unlocked_at: null, updated_at: now })
+          .in("user_id", userIds),
+      );
+    }
+  },
+
+  async recordWebhookEvent(webhookId, provider, eventType) {
+    const res = await db()
+      .from("webhook_events")
+      .insert({ webhook_id: webhookId, provider, event_type: eventType });
+    if (res.error?.code === "23505") return false;
+    check(res);
+    return true;
   },
 
   async listClosestPicks(id) {

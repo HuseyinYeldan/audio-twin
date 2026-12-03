@@ -9,12 +9,16 @@ import type { ListenTime, SelfDetails, TwinCard } from "./types";
 export const CLOSEST_MIN_AGE = 18;
 /** How far from the card's age someone may be and still be listed. */
 export const CLOSEST_AGE_RANGE = 3;
-/** How many people the list shows. */
+/** How many people the standard list shows. */
 export const CLOSEST_LIST_SIZE = 10;
+/** How many people TwinFinder Plus shows per list. */
+export const PLUS_CLOSEST_LIST_SIZE = 50;
 /** Below this nobody is "close": a different sign, years apart and far away. */
 export const CLOSEST_MIN_SCORE = 20;
-/** Requests waiting for an answer, so nobody picks everyone. */
+/** Standard requests waiting for an answer. */
 export const MAX_OPEN_PICKS = 5;
+/** TwinFinder Plus requests waiting for an answer. */
+export const PLUS_MAX_OPEN_PICKS = 25;
 
 const WEIGHTS = { location: 35, age: 30, sign: 25, joined: 10 } as const;
 
@@ -120,6 +124,71 @@ export function musicInCommon(mine: TwinCard, theirs: TwinCard): string[] {
     both.push(theirs.genre);
   }
   return both;
+}
+
+export interface MusicOverlap {
+  /** 0-100 score based on shared artists, top genre, shared song, and listening-age decade. */
+  score: number;
+  /** Shared facts present on the viewer's own card too (so nothing private is leaked). */
+  tags: string[];
+  /** True if at least one artist, top genre, or song matches (not listening decade alone). */
+  hasCoreMatch: boolean;
+}
+
+/**
+ * Ranks two cards by music-taste overlap: shared artists, shared top genre
+ * (same language), shared song title, and matching listening-age decade.
+ */
+export function musicOverlap(mine: TwinCard, theirs: TwinCard): MusicOverlap {
+  const ourArtists = new Set(cardArtists(mine).map(normalizeText));
+  const sharedArtists = new Map<string, string>();
+  for (const artist of cardArtists(theirs)) {
+    const key = normalizeText(artist);
+    if (key && ourArtists.has(key) && !sharedArtists.has(key)) sharedArtists.set(key, artist);
+  }
+
+  let score = 0;
+  const tags: string[] = [];
+  let hasCoreMatch = false;
+
+  if (sharedArtists.size > 0) {
+    hasCoreMatch = true;
+    score += Math.min(70, sharedArtists.size * 45);
+    tags.push(...sharedArtists.values());
+  }
+
+  if (
+    mine.genre &&
+    theirs.genre &&
+    mine.lang === theirs.lang &&
+    normalizeText(mine.genre) === normalizeText(theirs.genre)
+  ) {
+    hasCoreMatch = true;
+    score += 25;
+    tags.push(theirs.genre);
+  }
+
+  if (mine.songTitle && theirs.songTitle && normalizeText(mine.songTitle) === normalizeText(theirs.songTitle)) {
+    hasCoreMatch = true;
+    score += 35;
+    tags.push(theirs.songTitle);
+  }
+
+  if (
+    mine.listeningAgeDecade !== null &&
+    theirs.listeningAgeDecade !== null &&
+    mine.listeningAgeDecade === theirs.listeningAgeDecade
+  ) {
+    score += 15;
+    if (hasCoreMatch) tags.push(`${theirs.listeningAgeDecade}s listening age`);
+  }
+
+  return { score: Math.min(100, score), tags, hasCoreMatch };
+}
+
+/** Whether an adult listener qualifies for Music-Taste Overlap Discovery. */
+export function isMusicOverlapCandidate(theirSelf: SelfDetails, mine: TwinCard, theirs: TwinCard): boolean {
+  return theirSelf.age >= CLOSEST_MIN_AGE && musicOverlap(mine, theirs).hasCoreMatch;
 }
 
 export function buildClosestMessage(code: string, appName: string, inCommon: string[] = []): string {

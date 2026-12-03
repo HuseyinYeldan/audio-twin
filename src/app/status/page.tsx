@@ -8,6 +8,8 @@ import { ConfirmForm } from "@/components/ConfirmForm";
 import { Loading } from "@/components/Loading";
 import { LogoMark } from "@/components/Logo";
 import { NotTwinTag } from "@/components/NotTwinTag";
+import { SupporterBadge } from "@/components/SupporterBadge";
+import { WrappedShareCard } from "@/components/WrappedShareCard";
 import { isDemoMode } from "@/lib/env";
 import type { MatchCheck } from "@/lib/matching";
 import { cityLabel, signLabel } from "@/lib/text";
@@ -49,7 +51,8 @@ async function Status() {
             <LogoMark size={64} />
           </div>
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col items-center gap-3">
+          {view.closest.isPlus && <SupporterBadge />}
           <p className="text-lime">Still searching…</p>
           <h1 className="display text-3xl">Your twin hasn&rsquo;t signed up yet</h1>
           <p className="text-sm leading-relaxed text-white/70">
@@ -79,6 +82,7 @@ async function Status() {
         <div className="flex w-full flex-col items-center gap-3">
           <p className="text-sm text-white/70">Your twin needs to find this app too. Spread the word.</p>
           <ShareButton />
+          <WrappedShareCard card={view.myCard} unlocked={view.closest.isPlus} />
         </div>
 
         <ClosestEntry closest={view.closest} />

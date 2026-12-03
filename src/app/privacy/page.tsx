@@ -5,7 +5,7 @@ import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME, PLUS_PLAN_NAME }
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: `How ${APP_NAME} (operated by ${OPERATOR_NAME}) handles your data: what we keep, who can see it, payments via Paddle.com, and how to delete it.`,
+  description: `How ${APP_NAME} (operated by ${OPERATOR_NAME}) handles your data: what we keep, who can see it, payments via Polar.sh, and how to delete it.`,
   alternates: { canonical: "/privacy" },
   openGraph: { title: `Privacy Policy · ${APP_NAME}`, url: "/privacy" },
 };
@@ -65,12 +65,12 @@ export default function PrivacyPage() {
       <h2>Payments</h2>
       <p>
         Optional purchases of <strong>{PLUS_PLAN_NAME}</strong> are processed by our Merchant of Record,{" "}
-        <strong>Paddle.com</strong>. When you complete a checkout, Paddle collects your payment details, billing
-        country, and tax information directly to process the order and issue receipts. {APP_NAME} never sees or stores
-        your card number; we only receive confirmation of your transaction status and order ID from Paddle so we can
-        unlock your upgrade. See{" "}
-        <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-lime underline hover:text-white">
-          Paddle&rsquo;s Privacy Notice
+        <strong>Polar.sh</strong> (Polar Software, Inc.). When you complete checkout, Polar collects your payment
+        details, billing country, and tax information directly to process the order and issue receipts. {APP_NAME}{" "}
+        never sees or stores your card number; we only receive confirmation of your order ID and payment status from
+        Polar so we can unlock your upgrade. See{" "}
+        <a href="https://polar.sh/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-lime underline hover:text-white">
+          Polar&rsquo;s Privacy Policy
         </a>{" "}
         and our{" "}
         <Link href="/refunds" className="text-lime underline hover:text-white">

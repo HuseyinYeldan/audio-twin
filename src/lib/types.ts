@@ -86,7 +86,21 @@ export interface Submission {
   closestOptIn: boolean;
   /** How many times they changed their own details in Settings. */
   selfChanges: number;
+  /** Set when the user has unlocked TwinFinder Plus (used for Supporter badge & limits). */
+  plusUnlockedAt?: string | null;
   createdAt: string;
+}
+
+/** Live aggregate counts across all TwinFinder cards for Taste Rarity Analytics. */
+export interface TasteRarity {
+  totalCards: number;
+  artistACount: number;
+  artistBCount: number;
+  artistBridgeCount: number;
+  genreCount: number;
+  songCount: number;
+  listeningAgeCount: number;
+  lookingForMeCount: number;
 }
 
 export type MatchKind = "mutual" | "one_way";
