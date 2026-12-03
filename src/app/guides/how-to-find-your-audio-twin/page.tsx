@@ -67,7 +67,7 @@ export default function Page() {
           <strong>Age and star sign</strong> must match exactly.
         </li>
         <li>
-          <strong>Joined Spotify</strong> (month and year) must match exactly, if the card shows it.
+          <strong>Joined Spotify</strong> must match exactly, if the card shows it.
         </li>
       </ul>
       <p>Other details help confirm the match but are more forgiving:</p>
@@ -93,7 +93,7 @@ export default function Page() {
       </p>
       <p>
         <strong>Not sure when you joined?</strong> Search your inbox for the welcome email Spotify sent when you
-        signed up. Its date is your join month.
+        signed up. Its date is your join month. If you only remember the year, give just the year.
       </p>
 
       <h2>5. Choose how your twin can reach you</h2>

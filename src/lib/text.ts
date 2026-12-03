@@ -28,8 +28,8 @@ export function listenTimeLabel(time: ListenTime): string {
 }
 
 export function joinLabel(year: number | null, month: number | null): string | null {
-  if (!year || !month) return null;
-  return `${MONTHS[month - 1]} ${year}`;
+  if (!year) return null;
+  return month ? `${MONTHS[month - 1]} ${year}` : String(year);
 }
 
 /** "Porto, Portugal", or "Lisbon, OH, United States" when the region tells towns apart. */

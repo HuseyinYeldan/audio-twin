@@ -35,14 +35,14 @@ export function EditDetails({ self, changesLeft }: { self: SelfDetails; changesL
     if (birthDate && !birth) return setError("That birthday doesn't look right.");
     if (age < 13) return setError("You need to be at least 13 to use this app.");
     if (!city) return setError("Pick your city from the suggestions.");
-    if (!joinUnsure && (!joinMonth || !joinYear)) return setError("Pick when you joined, or choose Not sure.");
+    if (!joinUnsure && !joinYear) return setError("Pick the year you joined, or choose Not sure.");
     startTransition(async () => {
       const result = await updateDetailsAction({
         birthDate: birthDate || null,
         sign,
         cityId: city.id,
         joinYear: joinUnsure ? null : Number(joinYear),
-        joinMonth: joinUnsure ? null : Number(joinMonth),
+        joinMonth: joinUnsure || !joinMonth ? null : Number(joinMonth),
         listenTime: listenTime || null,
       });
       if (!result.ok) return setError(result.error);
@@ -132,6 +132,7 @@ export function EditDetails({ self, changesLeft }: { self: SelfDetails; changesL
                   <MonthYear
                     month={joinMonth}
                     year={joinYear}
+                    monthOptional
                     onChange={(m, y) => {
                       setJoinMonth(m);
                       setJoinYear(y);

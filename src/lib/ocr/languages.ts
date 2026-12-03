@@ -79,8 +79,12 @@ const english: CardLanguage = {
     // "And you share Broadway as a top genre" / "We both have Electropop as a top genre".
     // OCR sometimes glues "a top" into "atop".
     genre: [/\b(?:share|have)\s+(?<genre>[^.!?]{1,60}?)\s+as\s+(?:a\s*|your\s+|our\s+)?top\s+genre/i],
-    // "17 of your top artists are the same" / "24 of our top artists are the same"
-    sharedArtists: [/(?<count>\d{1,3})\s+of\s+(?:your|our|their)\s+top\s+artists\s+are\s+the\s+same/i],
+    // "17 of your top artists are the same" / "24 of our top artists are the same" /
+    // "And you overlap with 8 top artists" / "We share 12 top artists"
+    sharedArtists: [
+      /(?<count>\d{1,3})\s+of\s+(?:your|our|their)\s+top\s+artists\s+are\s+the\s+same/i,
+      /\b(?:overlap|share)\s+(?:with\s+|on\s+)?(?<count>\d{1,3})\s+(?:of\s+(?:your|our|their)\s+)?top\s+artists\b/i,
+    ],
     // "You each played Paper Lanterns by June Harbor more than 49 times"
     song: [/\bplayed\s+(?<title>.{1,80}?)\s+by\s+(?<artist>.{1,60}?)\s+more\s+than\s+(?<plays>\d{1,5})\s+times/i],
     // "Your listening ages are both in the 40s"

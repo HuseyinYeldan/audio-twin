@@ -38,10 +38,12 @@ export function listenTimeFit(a: ListenTime, b: ListenTime): number {
 
 interface DirectionResult {
   hardPass: boolean;
-  /** Both sides gave a join date (when known, hardPass requires it to match). */
+  /** Both sides gave a full join date, month and year (when known, hardPass requires it to match). */
   joinKnown: boolean;
-  /** Both sides gave a join date and it matched. */
+  /** Both sides gave a full join date and it matched. */
   joinConfirmed: boolean;
+  /** The person gave only their join year, and it's the card's year. */
+  joinYearMatched: boolean;
   distanceKm: number;
   location: number;
   listenTime: number | null;
@@ -49,15 +51,21 @@ interface DirectionResult {
 
 /** Does `self` (one user's own details) fit `card` (what Spotify told the other user)? */
 export function compareDirection(self: SelfDetails, card: TwinCard): DirectionResult {
-  const joinKnown = self.joinYear !== null && self.joinMonth !== null && card.joinYear !== null && card.joinMonth !== null;
-  const joinEqual = joinKnown && self.joinYear === card.joinYear && self.joinMonth === card.joinMonth;
-  const hardPass = self.age === card.age && self.sign === card.sign && (!joinKnown || joinEqual);
+  // People may give just the year they joined. A different year rules them out;
+  // the month only counts when both sides have one.
+  const yearKnown = self.joinYear !== null && card.joinYear !== null;
+  const joinKnown = yearKnown && self.joinMonth !== null && card.joinMonth !== null;
+  const yearDiffers = yearKnown && self.joinYear !== card.joinYear;
+  const monthDiffers = joinKnown && self.joinMonth !== card.joinMonth;
+  const joinEqual = joinKnown && !yearDiffers && !monthDiffers;
+  const joinYearMatched = yearKnown && !joinKnown && !yearDiffers;
+  const hardPass = self.age === card.age && self.sign === card.sign && !yearDiffers && !monthDiffers;
 
   const km = distanceKm(self.city, card.city);
   const location = km <= 25 ? 1 : km <= 100 ? 0.5 : 0;
   const listenTime = self.listenTime && card.listenTime ? listenTimeFit(self.listenTime, card.listenTime) : null;
 
-  return { hardPass, joinKnown, joinConfirmed: joinEqual, distanceKm: km, location, listenTime };
+  return { hardPass, joinKnown, joinConfirmed: joinEqual, joinYearMatched, distanceKm: km, location, listenTime };
 }
 
 interface SharedResult {
@@ -152,8 +160,8 @@ export function scorePair(a: Submission, b: Submission): PairScore | null {
   // aren't mutual (A's twin is B, B's twin is C), so this is common. The other
   // card is about someone else, so shared signals mean nothing. Age + sign alone
   // is too common, so it needs backing: a confirmed join date, or, when the
-  // person left theirs blank, the same city (a join date that differs already
-  // failed hardPass). One-way matches always wait for both people to say yes.
+  // person left theirs blank or gave only the year, the same city (a join date
+  // that differs already failed hardPass). One-way matches always wait for both people to say yes.
   const oneWay = bFitsA.hardPass ? bFitsA : aFitsB.hardPass ? aFitsB : null;
   if (!oneWay) return null;
   if (!oneWay.joinConfirmed && !(!oneWay.joinKnown && oneWay.location === 1)) return null;
@@ -242,8 +250,9 @@ export function buildChecks(viewerCard: TwinCard, other: Submission, includeShar
   const joined = joinLabel(viewerCard.joinYear, viewerCard.joinMonth);
   if (joined) {
     // Shown even when they didn't give theirs, so the person can check it's really them.
-    const value = other.self.joinYear === null ? `${joined} (not confirmed)` : joined;
-    checks.push({ label: "Joined", value, ok: fit.joinConfirmed });
+    const value =
+      other.self.joinYear === null ? `${joined} (not confirmed)` : fit.joinYearMatched ? `${joined} (year only)` : joined;
+    checks.push({ label: "Joined", value, ok: fit.joinConfirmed || fit.joinYearMatched });
   }
   if (viewerCard.listenTime && fit.listenTime !== null) {
     checks.push({ label: "Usually listens", value: listenTimeLabel(viewerCard.listenTime), ok: fit.listenTime === 1 });

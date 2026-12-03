@@ -278,7 +278,7 @@ export function FindFlow() {
       if (selfAge > 99) return "Check your birthday.";
       if (!self.sign) return "Pick your star sign.";
       if (!self.city) return "Pick your city from the suggestions.";
-      if (!self.joinUnsure && (!self.joinMonth || !self.joinYear)) return "Pick when you joined, or choose Not sure.";
+      if (!self.joinUnsure && !self.joinYear) return "Pick the year you joined, or choose Not sure.";
     }
     if (current === 3) {
       const problem = contactProblem(contacts);
@@ -322,7 +322,7 @@ export function FindFlow() {
         sign: self.sign,
         cityId: self.city!.id,
         joinYear: self.joinUnsure ? null : Number(self.joinYear),
-        joinMonth: self.joinUnsure ? null : Number(self.joinMonth),
+        joinMonth: self.joinUnsure || !self.joinMonth ? null : Number(self.joinMonth),
         listenTime: self.listenTime || null,
       },
       contacts: filledContacts(contacts),
@@ -584,7 +584,8 @@ export function FindFlow() {
             {ocrText && missedCardFact(parsed) ? (
               <p className="col-span-2 -mt-2 text-xs text-warn">
                 Your connection card usually shows two of these, and we{" "}
-                {factsRead === 0 ? "couldn’t read any" : "could only read one"}. Add any that are on your card.
+                {factsRead === 0 ? "couldn’t read any" : "could only read one"}. If another one is on your card, add it.
+                Leave the rest empty: they&rsquo;re not needed.
               </p>
             ) : (
               <p className="col-span-2 -mt-2 text-xs text-muted">
@@ -641,6 +642,7 @@ export function FindFlow() {
                   <MonthYear
                     month={self.joinMonth}
                     year={self.joinYear}
+                    monthOptional
                     onChange={(joinMonth, joinYear) => updateSelf({ joinMonth, joinYear })}
                   />
                 )}
@@ -783,8 +785,13 @@ export function FindFlow() {
     </div>
   );
 
-  function flag(field: TwinField): "uncertain" | "edited" | null {
+  function flag(field: TwinField): "uncertain" | "edited" | "optional" | null {
     if (changed.has(field)) return "edited";
+    // An extra fact we couldn't read may simply not be on this card: say so, rather than
+    // outline it like a mistake to fix.
+    if (ocrText && field in OPTIONAL_FACT_VALUE && !OPTIONAL_FACT_VALUE[field as OptionalFact](twin)) {
+      return uncertain.has(field) ? "optional" : null;
+    }
     if (ocrText && (uncertain.has(field) || (field === "location" && cityRenamed))) return "uncertain";
     return null;
   }
@@ -795,6 +802,16 @@ export function FindFlow() {
 }
 
 // ------------------------------------------------------------------ pieces
+
+type OptionalFact = "genre" | "sharedArtists" | "song" | "listeningAge";
+
+/** What's typed for each connection-card fact a card may or may not show. */
+const OPTIONAL_FACT_VALUE: Record<OptionalFact, (twin: TwinDraft) => string> = {
+  genre: (t) => t.genre.trim(),
+  sharedArtists: (t) => t.sharedArtists.trim(),
+  song: (t) => (t.songTitle + t.songArtist + t.songPlays).trim(),
+  listeningAge: (t) => t.listeningAge,
+};
 
 function ProgressBar({ step }: { step: number }) {
   return (

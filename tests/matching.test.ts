@@ -34,6 +34,18 @@ describe("scorePair", () => {
     expect(scorePair(submission(youSelf, youCard), submission(unsure, twinCard))?.kind).toBe("mutual");
   });
 
+  it("accepts a join year without a month, but not a different year", () => {
+    const you = submission(youSelf, youCard);
+    const yearOnly = { ...twinSelf, joinMonth: null };
+    expect(scorePair(you, submission(yearOnly, twinCard))?.kind).toBe("mutual");
+    const wrongYear = { ...twinSelf, joinYear: twinSelf.joinYear! + 1, joinMonth: null };
+    // They no longer fit your card; only the other direction (you fit theirs) is left.
+    expect(scorePair(you, submission(wrongYear, twinCard))?.kind).toBe("one_way");
+    expect(buildChecks(youCard, submission(yearOnly, twinCard))).toContainEqual(
+      expect.objectContaining({ label: "Joined", ok: true, value: expect.stringContaining("(year only)") }),
+    );
+  });
+
   it("gives half location credit within 100 km and none beyond", () => {
     const you = submission(youSelf, youCard);
     const nearby = scorePair(you, submission({ ...twinSelf, city: ANTWERP }, twinCard)); // ~40 km

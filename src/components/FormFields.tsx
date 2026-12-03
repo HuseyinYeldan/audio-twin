@@ -25,7 +25,7 @@ export function JoinDateTip() {
           Search Gmail for Spotify emails
         </a>{" "}
         and go to the last page for the oldest one, usually &ldquo;Welcome to Spotify&rdquo;. In other mail apps,
-        search for &ldquo;Spotify&rdquo; and scroll to the oldest. Month and year is all we need.
+        search for &ldquo;Spotify&rdquo; and scroll to the oldest. Month and year is best, but the year alone works too.
       </p>
     </details>
   );
@@ -42,7 +42,8 @@ export function Field({
   children: ReactNode;
   span?: boolean;
   hint?: string;
-  flag?: "uncertain" | "edited" | null;
+  /** "optional": a card fact we didn't read that may or may not be on this card. */
+  flag?: "uncertain" | "edited" | "optional" | null;
 }) {
   // The label names the group, so screen readers announce it with the inputs inside.
   const labelId = useId();
@@ -54,6 +55,7 @@ export function Field({
         </span>
         {flag === "edited" && <span className="text-xs font-semibold text-warn">edited</span>}
         {flag === "uncertain" && <span className="text-xs font-semibold text-warn">double-check</span>}
+        {flag === "optional" && <span className="text-xs text-muted">if on your card</span>}
       </div>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}
@@ -66,16 +68,19 @@ export function MonthYear({
   year,
   onChange,
   className = "",
+  monthOptional = false,
 }: {
   month: string;
   year: string;
   onChange: (month: string, year: string) => void;
   className?: string;
+  /** For your own join date: the year alone is enough. */
+  monthOptional?: boolean;
 }) {
   return (
     <div className="flex gap-2">
       <select className={`field ${className}`} value={month} onChange={(e) => onChange(e.target.value, year)} aria-label="Month">
-        <option value="">Month</option>
+        <option value="">{monthOptional ? "Month?" : "Month"}</option>
         {MONTHS.map((m, i) => (
           <option key={m} value={i + 1}>
             {m.slice(0, 3)}

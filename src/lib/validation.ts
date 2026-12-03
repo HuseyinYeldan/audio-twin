@@ -61,8 +61,8 @@ export const submissionSchema = z
   .refine((v) => (v.twin.joinYear === null) === (v.twin.joinMonth === null), {
     message: "Pick both the month and the year your twin joined.",
   })
-  .refine((v) => (v.self.joinYear === null) === (v.self.joinMonth === null), {
-    message: "Pick both the month and the year you joined, or choose Not sure.",
+  .refine((v) => v.self.joinMonth === null || v.self.joinYear !== null, {
+    message: "Pick the year you joined, or choose Not sure.",
   });
 
 export type SubmissionInput = z.infer<typeof submissionSchema>;
@@ -77,8 +77,8 @@ export const selfUpdateSchema = z
     joinMonth: month.nullable(),
     listenTime: z.enum(LISTEN_TIMES).nullable(),
   })
-  .refine((v) => (v.joinYear === null) === (v.joinMonth === null), {
-    message: "Pick both the month and the year you joined, or choose Not sure.",
+  .refine((v) => v.joinMonth === null || v.joinYear !== null, {
+    message: "Pick the year you joined, or choose Not sure.",
   });
 
 export type SelfUpdateInput = z.infer<typeof selfUpdateSchema>;

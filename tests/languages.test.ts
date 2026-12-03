@@ -125,6 +125,25 @@ describe("shared-image layout", () => {
       songPlays: 37,
     });
   });
+
+  it("reads \"you overlap with N top artists\" next to the listening age", () => {
+    const text = `How you’re connected
+You two hop from Glass Harbor to Los Faros del Sur
+without missing a beat. Your listening ages are both in the
+20s. And you overlap with 8 top artists.
+*Chills*`;
+    const parsed = parseTwinCardText(text);
+    expect(parsed).toMatchObject({
+      artistA: "Glass Harbor",
+      artistB: "Los Faros del Sur",
+      listeningAgeDecade: 20,
+      sharedArtistCount: 8,
+      genre: null,
+      songTitle: null,
+    });
+    // Both facts the card shows were read, so nothing looks missing.
+    expect(missedCardFact(parsed)).toBe(false);
+  });
 });
 
 describe("languages", () => {
