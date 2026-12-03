@@ -54,7 +54,7 @@ async function Status() {
         <div className="flex flex-col items-center gap-3">
           {view.closest.isPlus && <SupporterBadge />}
           <p className="text-lime">Still searching…</p>
-          <h1 className="display text-3xl">Your twin hasn&rsquo;t signed up yet</h1>
+          <h1 className="display text-3xl">Your twin hasn&rsquo;t signed&nbsp;up&nbsp;yet</h1>
           <p className="text-sm leading-relaxed text-white/70">
             The moment they do, we&rsquo;ll match you
             {view.autoReveal
