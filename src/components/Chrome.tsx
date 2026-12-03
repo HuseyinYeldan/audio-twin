@@ -4,6 +4,7 @@ import { APP_NAME } from "@/lib/constants";
 import { isDemoMode } from "@/lib/env";
 import { getUser, isAdmin } from "@/server/auth";
 import { LogoMark } from "./Logo";
+import { UserNav } from "./UserNav";
 
 export function Header() {
   return (
@@ -18,14 +19,19 @@ export function Header() {
           </span>
         </span>
       </Link>
-      <Suspense fallback={<span className="h-9 w-20" />}>
+      {isDemoMode() ? (
+        <Suspense fallback={<span className="h-9 w-20" />}>
+          <DemoUserNav />
+        </Suspense>
+      ) : (
         <UserNav />
-      </Suspense>
+      )}
     </header>
   );
 }
 
-async function UserNav() {
+/** Demo mode (local only) signs people in with a server-only cookie, so ask the server. */
+async function DemoUserNav() {
   const user = await getUser();
   if (!user) {
     return (
