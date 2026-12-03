@@ -8,14 +8,9 @@ import { APP_NAME, SUPPORT_URL } from "@/lib/constants";
  * pitch, and "Not now" hides every card for 30 days (the footer link stays).
  * Tips are voluntary and unlock nothing.
  */
-type Moment = "waiting" | "found" | "closest" | "settings";
+type Moment = "found" | "closest" | "settings";
 
 const PITCH: Record<Moment, { title: string; body: string; cta: string }> = {
-  waiting: {
-    title: "Keep the search running",
-    body: `${APP_NAME} is free and run by one person for 30,000+ listeners. Servers, matching and sign-in emails cost money every month. If you'd like to help while you wait, a coffee keeps it going.`,
-    cta: "Buy me a coffee",
-  },
   found: {
     title: "Found your twin? 🎉",
     body: `That's what ${APP_NAME} is for. If it made your day, a coffee helps the next person find theirs.`,
@@ -111,5 +106,24 @@ export function SupportLink({ className = "" }: { className?: string }) {
     >
       ☕ Support {APP_NAME}
     </a>
+  );
+}
+
+/** A slim ask near the top of a page: visible without pushing the content down. */
+export function SupportNudge({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex flex-col items-center gap-1.5 ${className}`}>
+      <a
+        href={SUPPORT_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="pill min-h-10 gap-2 bg-[#ffdd00] px-5 text-sm font-extrabold text-ink transition-transform hover:-translate-y-0.5 hover:bg-[#ffe633]"
+      >
+        <span aria-hidden>☕</span> Buy me a coffee
+      </a>
+      <p className="text-xs text-white/55">
+        {APP_NAME} is free and run by one person. Tips help pay for the servers.
+      </p>
+    </div>
   );
 }
