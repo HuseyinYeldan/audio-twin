@@ -4,6 +4,8 @@ import type {
   ClosestMatchStatus,
   Match,
   MatchStatus,
+  Report,
+  ReportResolution,
   SelfDetails,
   Submission,
   SubmissionStatus,
@@ -75,6 +77,10 @@ export interface Repo {
   }>;
 
   insertReport(matchId: string, reporterId: string, reason: string): Promise<void>;
+  /** Admin: open reports (oldest first) or resolved ones (newest resolved first). */
+  listReports(state: "open" | "resolved", limit: number): Promise<Report[]>;
+  /** Admin: marks open reports as handled. Already-resolved ones are left as they are. */
+  resolveReports(ids: string[], resolution: ReportResolution): Promise<void>;
   upsertFeedback(matchId: string, userId: string, wasTwin: boolean): Promise<void>;
   /** Removes the user's submission, contacts, matches, reports and feedback. */
   deleteUser(userId: string): Promise<void>;

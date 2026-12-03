@@ -173,3 +173,27 @@ export async function rematchAction(): Promise<{ made: number }> {
   refresh();
   return { made };
 }
+
+function reportIdFrom(formData: FormData): string {
+  return String(formData.get("reportId") ?? "");
+}
+
+/** Admin: close a report without acting on it. */
+export async function dismissReportAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  await service.dismissReport(reportIdFrom(formData));
+  refresh();
+}
+
+/** Admin: delete the reported person's account and data, and close every open report about them. */
+export async function removeReportedUserAction(formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    const result = await service.removeReportedUser(reportIdFrom(formData));
+    refresh();
+    return result;
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: "Removing them didn't work. Try again." };
+  }
+}

@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import type { Contact } from "@/lib/contacts";
-import type { ClosestMatch, Match, Submission, SubmissionStatus } from "@/lib/types";
+import type { ClosestMatch, Match, Report, Submission, SubmissionStatus } from "@/lib/types";
 import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo } from "./types";
 
 interface MemoryState {
   submissions: Map<string, Submission>;
   contacts: Map<string, Contact[]>;
   matches: Map<string, Match>;
-  reports: Array<{ matchId: string; reporterId: string; reason: string }>;
+  /** Reports about twin matches and closest matches alike. */
+  reports: Report[];
   feedback: Map<string, boolean>;
   closestPicks: Array<{ from: string; to: string }>;
   closestMatches: Map<string, ClosestMatch>;
-  closestReports: Array<{ closestMatchId: string; reporterId: string; reason: string }>;
 }
 
 // Survives dev-server hot reloads; resets when the server restarts.
@@ -24,12 +24,24 @@ const state: MemoryState = (globalStore.__twinFinderMemory ??= {
   feedback: new Map(),
   closestPicks: [],
   closestMatches: new Map(),
-  closestReports: [],
 });
 // A store from before closest matches existed (dev hot reload).
 state.closestPicks ??= [];
 state.closestMatches ??= new Map();
-state.closestReports ??= [];
+// Reports stored before they had ids and could be resolved.
+state.reports = state.reports.map((r) => ({
+  ...r,
+  id: r.id ?? randomUUID(),
+  matchId: r.matchId ?? null,
+  closestMatchId: r.closestMatchId ?? null,
+  createdAt: r.createdAt ?? new Date().toISOString(),
+  resolvedAt: r.resolvedAt ?? null,
+  resolution: r.resolution ?? null,
+}));
+
+function newReport(fields: Pick<Report, "matchId" | "closestMatchId" | "reporterId" | "reason">): Report {
+  return { ...fields, id: randomUUID(), createdAt: new Date().toISOString(), resolvedAt: null, resolution: null };
+}
 // Submissions stored before newer fields existed.
 for (const sub of state.submissions.values()) {
   sub.closestOptIn ??= false;
@@ -169,7 +181,7 @@ export const memoryRepo: Repo = {
   },
 
   async insertClosestReport(closestMatchId, reporterId, reason) {
-    state.closestReports.push({ closestMatchId, reporterId, reason });
+    state.reports.push(newReport({ matchId: null, closestMatchId, reporterId, reason }));
   },
 
   async getContacts(userId) {
@@ -244,7 +256,23 @@ export const memoryRepo: Repo = {
   },
 
   async insertReport(matchId, reporterId, reason) {
-    state.reports.push({ matchId, reporterId, reason });
+    state.reports.push(newReport({ matchId, closestMatchId: null, reporterId, reason }));
+  },
+
+  async listReports(which, limit) {
+    const open = which === "open";
+    return state.reports
+      .filter((r) => (r.resolvedAt === null) === open)
+      .sort((a, b) => (open ? a.createdAt.localeCompare(b.createdAt) : b.resolvedAt!.localeCompare(a.resolvedAt!)))
+      .slice(0, limit)
+      .map(clone);
+  },
+
+  async resolveReports(ids, resolution) {
+    const now = new Date().toISOString();
+    for (const r of state.reports) {
+      if (ids.includes(r.id) && r.resolvedAt === null) Object.assign(r, { resolvedAt: now, resolution });
+    }
   },
 
   async upsertFeedback(matchId, userId, wasTwin) {
@@ -255,11 +283,17 @@ export const memoryRepo: Repo = {
     const subIds = new Set([...state.submissions.values()].filter((s) => s.userId === userId).map((s) => s.id));
     state.closestPicks = state.closestPicks.filter((p) => !subIds.has(p.from) && !subIds.has(p.to));
     for (const [id, m] of state.closestMatches) if (m.userA === userId || m.userB === userId) state.closestMatches.delete(id);
-    state.closestReports = state.closestReports.filter((r) => r.reporterId !== userId);
     for (const [id, sub] of state.submissions) if (sub.userId === userId) state.submissions.delete(id);
     state.contacts.delete(userId);
     for (const [id, m] of state.matches) if (m.userA === userId || m.userB === userId) state.matches.delete(id);
-    state.reports = state.reports.filter((r) => r.reporterId !== userId);
+    // Like the database: their own reports go; reports about their matches stay, unlinked.
+    state.reports = state.reports
+      .filter((r) => r.reporterId !== userId)
+      .map((r) => ({
+        ...r,
+        matchId: r.matchId && state.matches.has(r.matchId) ? r.matchId : null,
+        closestMatchId: r.closestMatchId && state.closestMatches.has(r.closestMatchId) ? r.closestMatchId : null,
+      }));
     for (const key of state.feedback.keys()) if (key.endsWith(`:${userId}`)) state.feedback.delete(key);
   },
 };

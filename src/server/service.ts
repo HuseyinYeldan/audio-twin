@@ -27,7 +27,10 @@ import type {
   Match,
   MatchKind,
   MatchStatus,
+  Report,
+  ReportResolution,
   SelfDetails,
+  Sign,
   Submission,
   SubmissionStatus,
   TwinCard,
@@ -625,4 +628,123 @@ export async function getAdminOverview(limit = 100): Promise<AdminOverview> {
     }),
   );
   return { ...counts, recent };
+}
+
+// ---------------------------------------------------------------- admin: reports
+
+/** A person in a reported match, as the admin sees them: their own details, never contacts. */
+export interface AdminPersonView {
+  age: number;
+  sign: Sign;
+  place: string;
+}
+
+export interface AdminReportView {
+  id: string;
+  /** Null once the match is gone (someone deleted their data or was removed). */
+  kind: "twin" | "closest" | null;
+  matchStatus: MatchStatus | ClosestMatchStatus | null;
+  reason: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolution: ReportResolution | null;
+  reporter: AdminPersonView | null;
+  reported: AdminPersonView | null;
+  /** Open reports about the reported person, this one included, across all their matches. */
+  reportedTimes: number;
+}
+
+export interface AdminReports {
+  open: AdminReportView[];
+  resolved: AdminReportView[];
+}
+
+interface ReportParties {
+  kind: "twin" | "closest";
+  status: MatchStatus | ClosestMatchStatus;
+  reporterSub: string;
+  reportedSub: string;
+  reportedUser: string;
+}
+
+/** Who reported whom: the reported person is the other side of the reported match. */
+async function reportParties(report: Report): Promise<ReportParties | null> {
+  const repo = getRepo();
+  const match = report.matchId
+    ? await repo.getMatch(report.matchId)
+    : report.closestMatchId
+      ? await repo.getClosestMatch(report.closestMatchId)
+      : null;
+  if (!match) return null;
+  const reporterIsA = match.userA === report.reporterId;
+  return {
+    kind: report.matchId ? "twin" : "closest",
+    status: match.status,
+    reporterSub: reporterIsA ? match.subA : match.subB,
+    reportedSub: reporterIsA ? match.subB : match.subA,
+    reportedUser: reporterIsA ? match.userB : match.userA,
+  };
+}
+
+/** Admin: open reports, oldest first, and the most recently handled ones. Callers must check the user is an admin. */
+export async function getAdminReports(): Promise<AdminReports> {
+  const repo = getRepo();
+  const [open, resolved] = await Promise.all([repo.listReports("open", 100), repo.listReports("resolved", 20)]);
+  const all = await Promise.all([...open, ...resolved].map(async (report) => ({ report, parties: await reportParties(report) })));
+
+  const subIds = [...new Set(all.flatMap(({ parties }) => (parties ? [parties.reporterSub, parties.reportedSub] : [])))];
+  const subs = new Map((await repo.getSubmissions(subIds)).map((sub) => [sub.id, sub]));
+  const person = (id: string | undefined): AdminPersonView | null => {
+    const sub = id ? subs.get(id) : undefined;
+    return sub ? { age: sub.self.age, sign: sub.self.sign, place: `${sub.self.city.name}, ${sub.self.city.country}` } : null;
+  };
+  const openAgainst = new Map<string, number>();
+  for (const { report, parties } of all) {
+    if (parties && report.resolvedAt === null) openAgainst.set(parties.reportedUser, (openAgainst.get(parties.reportedUser) ?? 0) + 1);
+  }
+
+  const views = all.map(
+    ({ report, parties }): AdminReportView => ({
+      id: report.id,
+      kind: parties?.kind ?? null,
+      matchStatus: parties?.status ?? null,
+      reason: report.reason,
+      createdAt: report.createdAt,
+      resolvedAt: report.resolvedAt,
+      resolution: report.resolution,
+      reporter: person(parties?.reporterSub),
+      reported: person(parties?.reportedSub),
+      reportedTimes: parties ? (openAgainst.get(parties.reportedUser) ?? 0) : 0,
+    }),
+  );
+  return { open: views.slice(0, open.length), resolved: views.slice(open.length) };
+}
+
+/** Admin: nothing to act on. The match stays closed. */
+export async function dismissReport(reportId: string): Promise<Result> {
+  await getRepo().resolveReports([reportId], "dismissed");
+  return { ok: true };
+}
+
+/**
+ * Admin: deletes the reported person's account and data, as if they'd done it
+ * in Settings (a twin they were matched with goes back to searching). Every
+ * open report about them is closed as "removed".
+ */
+export async function removeReportedUser(reportId: string): Promise<Result> {
+  const repo = getRepo();
+  const open = await repo.listReports("open", 1000);
+  const report = open.find((r) => r.id === reportId);
+  if (!report) return { ok: false, error: "This report was already handled." };
+  const parties = await reportParties(report);
+  if (!parties) return { ok: false, error: "The match is gone, so the reported person can't be found. Dismiss the report instead." };
+
+  const about: string[] = [];
+  for (const r of open) {
+    const p = r.id === report.id ? parties : await reportParties(r);
+    if (p?.reportedUser === parties.reportedUser) about.push(r.id);
+  }
+  await repo.resolveReports(about, "removed");
+  await deleteUserData(parties.reportedUser);
+  return { ok: true };
 }

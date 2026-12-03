@@ -2,7 +2,7 @@ import "server-only";
 import type { Contact, Platform } from "@/lib/contacts";
 import { countryName } from "@/lib/country";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import type { City, ClosestMatch, ListenTime, Match, Sign, Submission } from "@/lib/types";
+import type { City, ClosestMatch, ListenTime, Match, Report, Sign, Submission } from "@/lib/types";
 import type { MatchPatch, NewClosestMatch, NewMatch, NewSubmission, Repo } from "./types";
 
 // All access goes through the service-role client, after the server has
@@ -113,6 +113,19 @@ function toClosestMatch(row: Row): ClosestMatch {
     code: String(row.code),
     status: row.status as ClosestMatch["status"],
     createdAt: String(row.created_at),
+  };
+}
+
+function toReport(row: Row): Report {
+  return {
+    id: String(row.id),
+    matchId: s(row.match_id),
+    closestMatchId: s(row.closest_match_id),
+    reporterId: String(row.reporter_id),
+    reason: String(row.reason),
+    createdAt: String(row.created_at),
+    resolvedAt: s(row.resolved_at),
+    resolution: s(row.resolution) as Report["resolution"],
   };
 }
 
@@ -428,6 +441,27 @@ export const supabaseRepo: Repo = {
 
   async insertReport(matchId, reporterId, reason) {
     check(await db().from("reports").insert({ match_id: matchId, reporter_id: reporterId, reason }));
+  },
+
+  async listReports(state, limit) {
+    const query = db().from("reports").select("*");
+    const rows = rowsOf(
+      state === "open"
+        ? await query.is("resolved_at", null).order("created_at").limit(limit)
+        : await query.not("resolved_at", "is", null).order("resolved_at", { ascending: false }).limit(limit),
+    );
+    return rows.map(toReport);
+  },
+
+  async resolveReports(ids, resolution) {
+    if (ids.length === 0) return;
+    check(
+      await db()
+        .from("reports")
+        .update({ resolved_at: new Date().toISOString(), resolution })
+        .in("id", ids)
+        .is("resolved_at", null),
+    );
   },
 
   async upsertFeedback(matchId, userId, wasTwin) {

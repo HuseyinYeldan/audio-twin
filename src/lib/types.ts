@@ -121,3 +121,18 @@ export interface ClosestMatch {
   status: ClosestMatchStatus;
   createdAt: string;
 }
+
+/** What an admin did about a report: nothing needed, or removed the reported person. */
+export type ReportResolution = "dismissed" | "removed";
+
+/** Someone reporting a twin match (matchId) or a "Not Twin" match (closestMatchId). */
+export interface Report {
+  id: string;
+  matchId: string | null;
+  closestMatchId: string | null;
+  reporterId: string;
+  reason: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolution: ReportResolution | null;
+}

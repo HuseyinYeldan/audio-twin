@@ -6,11 +6,15 @@ import {
   createSubmission,
   declineMatch,
   deleteUserData,
+  dismissReport,
   getAdminOverview,
+  getAdminReports,
   getSelfDetailsView,
   getContactsView,
   getStatusView,
   rematchSearching,
+  removeReportedUser,
+  reportMatch,
   resetPageCheckLimits,
   updateContacts,
   updateSelfDetails,
@@ -391,5 +395,56 @@ describe("matching service (demo store)", () => {
       contacts: [{ platform: "x", handle: "way_too_long_for_x_handles", isPreferred: true }],
     });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("admin reports", () => {
+  async function reportedMatch() {
+    await createSubmission("demo-alex", you(false));
+    await createSubmission("demo-sam", twin(false));
+    const view = await getStatusView("demo-alex");
+    if (view.state !== "pending") throw new Error("expected pending");
+    await reportMatch("demo-alex", view.matchId, "Rude messages");
+  }
+
+  it("lists open reports with both people's details but no contacts", async () => {
+    await reportedMatch();
+    const { open, resolved } = await getAdminReports();
+    expect(resolved).toHaveLength(0);
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatchObject({
+      kind: "twin",
+      matchStatus: "reported",
+      reason: "Rude messages",
+      reportedTimes: 1,
+      reporter: { age: 25, sign: "sagittarius" },
+      reported: { age: 26, sign: "gemini" },
+    });
+    const text = JSON.stringify(open);
+    expect(text).not.toContain("@you.test");
+    expect(text).not.toContain("twin_test");
+    expect(text).not.toContain("demo-sam");
+  });
+
+  it("dismisses a report without touching anyone", async () => {
+    await reportedMatch();
+    const [report] = (await getAdminReports()).open;
+    expect(await dismissReport(report.id)).toEqual({ ok: true });
+    const after = await getAdminReports();
+    expect(after.open).toHaveLength(0);
+    expect(after.resolved[0]).toMatchObject({ id: report.id, resolution: "dismissed" });
+    expect(await getRepo().getSubmissionByUser("demo-sam")).not.toBeNull();
+  });
+
+  it("removes the reported person and closes the report", async () => {
+    await reportedMatch();
+    const [report] = (await getAdminReports()).open;
+    expect(await removeReportedUser(report.id)).toEqual({ ok: true });
+    expect(await getRepo().getSubmissionByUser("demo-sam")).toBeNull();
+    expect(await getRepo().getSubmissionByUser("demo-alex")).not.toBeNull();
+    const after = await getAdminReports();
+    expect(after.open).toHaveLength(0);
+    expect(after.resolved[0]).toMatchObject({ id: report.id, resolution: "removed" });
+    expect((await removeReportedUser(report.id)).ok).toBe(false);
   });
 });
