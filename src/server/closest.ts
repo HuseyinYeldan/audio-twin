@@ -19,6 +19,7 @@ import { APP_NAME, PLUS_PLAN_NAME, PLUS_PRICE_USD } from "@/lib/constants";
 import { generateMatchCode } from "@/lib/matching";
 import type { ClosestMatch, Sign, Submission, TasteRarity, TwinCard } from "@/lib/types";
 import { getRepo } from "./repo";
+import { createBlurredAvatarUrl } from "./avatar";
 import { contactViews, type ContactView, type Result } from "./service";
 
 // "Closest listeners": when your exact audio twin hasn't signed up yet,
@@ -70,18 +71,22 @@ export interface ClosestPerson {
   isSupporter: boolean;
   /** Google profile picture URL (https only, null if hidden or unavailable). */
   avatarUrl: string | null;
+  /** Server-blurred same-origin preview URL used when the viewer hasn't unlocked Plus. */
+  blurredAvatarUrl?: string | null;
   /** Populated only on Music-Taste Overlap rows (only tags already on the viewer's own card). */
   musicScore?: number;
   musicTags?: string[];
 }
 
-/** Server-redacted teaser row for free users (never leaks id, avatarUrl, age, sign, or location). */
+/** Server-redacted teaser row for free users (never leaks id, raw avatarUrl, age, sign, or location). */
 export interface LockedClosestPreview {
   closeness: number;
   musicScore?: number;
   sharedMusicCount: number;
   isSupporter: boolean;
   hasAvatar: boolean;
+  /** Server-blurred same-origin preview URL (`/api/avatar/blur?t=...`) when the listener has a visible Google photo. */
+  blurredAvatarUrl: string | null;
 }
 
 export interface ClosestMatchView {
@@ -244,8 +249,13 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
       const sub = listable(id);
       if (!sub) return [];
       const person = describe(sub, card, false, { me: mine });
-      // Never leak the real avatar URL in HTML before the viewer has unlocked Plus.
-      return [isPlus ? person : { ...person, avatarUrl: null }];
+      // Never leak the real avatar URL in HTML before the viewer has unlocked Plus;
+      // pass an opaque server-blurred proxy URL instead.
+      return [
+        isPlus
+          ? person
+          : { ...person, avatarUrl: null, blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl) },
+      ];
     })
     .sort((a, b) => b.closeness - a.closeness)
     .slice(0, 20);
@@ -277,6 +287,7 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
         sharedMusicCount: musicOverlap(card, sub.twin).tags.length,
         isSupporter: person.isSupporter,
         hasAvatar: Boolean(person.avatarUrl),
+        blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl),
       }));
 
   const lockedMusic: LockedClosestPreview[] = isPlus
@@ -287,6 +298,7 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
         sharedMusicCount: person.musicTags?.length ?? 1,
         isSupporter: person.isSupporter,
         hasAvatar: Boolean(person.avatarUrl),
+        blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl),
       }));
 
   return {

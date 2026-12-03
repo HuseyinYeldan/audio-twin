@@ -54,6 +54,8 @@ export interface Repo {
 
   setClosestOptIn(submissionId: string, on: boolean): Promise<void>;
   setHideAvatar(submissionId: string, hide: boolean): Promise<void>;
+  /** Updates stored Google avatar_url on the user's submission if it changed. */
+  syncAvatarUrl(userId: string, avatarUrl: string): Promise<void>;
   /** Searching, opted-in submissions (not the subject's) whose own age is within [minAge, maxAge]. */
   findClosestCandidates(subject: Submission, minAge: number, maxAge: number): Promise<Submission[]>;
   /** Searching, opted-in adult submissions sharing an artist, genre, or song with the subject's card. */

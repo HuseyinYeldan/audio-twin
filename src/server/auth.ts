@@ -14,7 +14,7 @@ export interface AppUser {
   avatarUrl?: string | null;
 }
 
-function readAvatarUrl(meta: unknown): string | null {
+export function readAvatarUrl(meta: unknown): string | null {
   if (!meta || typeof meta !== "object") return null;
   const m = meta as Record<string, unknown>;
   for (const key of ["avatar_url", "picture"] as const) {

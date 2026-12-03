@@ -234,14 +234,19 @@ function BlurredPaywall({
           {(previews.length > 0
             ? previews
             : [
-                { closeness: 94, sharedMusicCount: 2, isSupporter: true, hasAvatar: true },
-                { closeness: 88, sharedMusicCount: 1, isSupporter: false, hasAvatar: true },
-                { closeness: 82, sharedMusicCount: 2, isSupporter: false, hasAvatar: true },
+                { closeness: 94, sharedMusicCount: 2, isSupporter: true, hasAvatar: true, blurredAvatarUrl: null },
+                { closeness: 88, sharedMusicCount: 1, isSupporter: false, hasAvatar: true, blurredAvatarUrl: null },
+                { closeness: 82, sharedMusicCount: 2, isSupporter: false, hasAvatar: true, blurredAvatarUrl: null },
               ]
           ).map((item, idx) => (
             <li key={idx} className="card flex items-center justify-between gap-3 p-3.5 opacity-85">
               <div className="flex min-w-0 items-center gap-3">
-                <ListenerAvatar locked isSupporter={item.isSupporter} seed={idx} />
+                <ListenerAvatar
+                  locked
+                  blurredAvatarUrl={item.blurredAvatarUrl}
+                  isSupporter={item.isSupporter}
+                  seed={idx}
+                />
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="value text-base sm:text-lg">
@@ -385,6 +390,7 @@ function PersonRow({
       <div className="flex min-w-0 items-center gap-3">
         <ListenerAvatar
           avatarUrl={person.avatarUrl}
+          blurredAvatarUrl={person.blurredAvatarUrl}
           locked={blurAvatar}
           isSupporter={person.isSupporter}
           seed={seed}

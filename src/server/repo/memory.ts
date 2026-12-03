@@ -145,6 +145,12 @@ export const memoryRepo: Repo = {
     if (sub) sub.hideAvatar = hide;
   },
 
+  async syncAvatarUrl(userId, avatarUrl) {
+    for (const sub of state.submissions.values()) {
+      if (sub.userId === userId && sub.avatarUrl !== avatarUrl) sub.avatarUrl = avatarUrl;
+    }
+  },
+
   async findClosestCandidates(subject, minAge, maxAge) {
     return [...state.submissions.values()]
       .filter(

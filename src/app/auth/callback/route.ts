@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { safeNext } from "@/server/auth";
+import { readAvatarUrl, safeNext } from "@/server/auth";
+import { getRepo } from "@/server/repo";
 
 /** Google OAuth lands here; exchange the code for a session cookie. */
 export async function GET(request: NextRequest) {
@@ -10,8 +11,18 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const freshAvatar = readAvatarUrl(data.user?.user_metadata);
+      if (data.user?.id && freshAvatar) {
+        try {
+          await getRepo().syncAvatarUrl(data.user.id, freshAvatar);
+        } catch (syncError) {
+          console.warn("Could not refresh stored Google avatar on sign-in:", syncError);
+        }
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
   }
   return NextResponse.redirect(`${origin}/signin?error=auth`);
 }

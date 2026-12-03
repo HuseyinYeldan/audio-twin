@@ -287,6 +287,19 @@ export const supabaseRepo: Repo = {
     check(await db().from("submissions").update({ hide_avatar: hide, updated_at: new Date().toISOString() }).eq("id", id));
   },
 
+  async syncAvatarUrl(userId, avatarUrl) {
+    const existing = check(
+      await db().from("submissions").select("id, avatar_url").eq("user_id", userId).maybeSingle(),
+    );
+    if (!existing || existing.avatar_url === avatarUrl) return;
+    check(
+      await db()
+        .from("submissions")
+        .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+        .eq("id", existing.id),
+    );
+  },
+
   async findClosestCandidates(subject, minAge, maxAge) {
     const rows = rowsOf<Row>(
       await db().rpc("find_closest_candidates", {

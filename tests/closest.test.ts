@@ -155,6 +155,7 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect(freeView.totalClosestCount).toBe(1);
     expect(freeView.lockedClosest).toHaveLength(1);
     expect(freeView.lockedClosest[0].isSupporter).toBe(true);
+    expect(freeView.lockedClosest[0].blurredAvatarUrl).toMatch(/^\/api\/avatar\/blur\?t=[A-Za-z0-9_-]+$/);
     // Free users cannot initiate a new pick.
     expect((await pickClosest("demo-alex", sam.id)).ok).toBe(false);
     // Nothing identifying leaks into the redacted payload.
@@ -162,6 +163,7 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect(serialized).not.toContain(sam.id);
     expect(serialized).not.toContain("demo-sam");
     expect(serialized).not.toContain("Leuven");
+    expect(serialized).not.toContain("googleusercontent.com");
   });
 
   it("unlocks unblurred lists, music overlap, rarity stats, and supporter badge for Plus users", async () => {
@@ -315,13 +317,22 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     if (alexView.state !== "on") throw new Error("expected on");
     expect(alexView.people[0].avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-sam");
 
-    // When Alex picks free user Sam, Sam's Picked you card strips Alex's real avatar URL.
+    // When Alex picks free user Sam, Sam's Picked you card strips Alex's real avatar URL
+    // and only passes a server-blurred proxy URL.
     await pickClosest("demo-alex", sam.id);
     const samView = await getClosestView("demo-sam");
     if (samView.state !== "on") throw new Error("expected on");
     expect(samView.pickedMe[0].id).toBe(alex.id);
     expect(samView.pickedMe[0].avatarUrl).toBeNull();
+    expect(samView.pickedMe[0].blurredAvatarUrl).toMatch(/^\/api\/avatar\/blur\?t=[A-Za-z0-9_-]+$/);
     expect(JSON.stringify(samView)).not.toContain("googleusercontent.com");
+
+    // Turning on hideAvatar also removes the blurred preview for unpaid viewers.
+    await setHideAvatar("demo-alex", true);
+    const samAfterHide = await getClosestView("demo-sam");
+    if (samAfterHide.state !== "on") throw new Error("expected on");
+    expect(samAfterHide.pickedMe[0].blurredAvatarUrl).toBeNull();
+    await setHideAvatar("demo-alex", false);
 
     // Once Sam matches back, the revealed match includes Alex's avatar.
     await pickClosest("demo-sam", alex.id);
@@ -334,5 +345,12 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     const afterHide = await getClosestView("demo-sam");
     if (afterHide.state !== "on") throw new Error("expected on");
     expect(afterHide.matches[0].person.avatarUrl).toBeNull();
+
+    // Syncing a refreshed Google avatar updates the stored URL.
+    await getRepo().syncAvatarUrl("demo-alex", "https://lh3.googleusercontent.com/a/demo-alex-v2=s96-c");
+    await setHideAvatar("demo-alex", false);
+    const afterSync = await getClosestView("demo-sam");
+    if (afterSync.state !== "on") throw new Error("expected on");
+    expect(afterSync.matches[0].person.avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-alex-v2=s96-c");
   });
 });
