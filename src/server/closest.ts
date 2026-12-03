@@ -5,10 +5,13 @@ import {
   CLOSEST_AGE_RANGE,
   CLOSEST_LIST_SIZE,
   CLOSEST_MIN_AGE,
+  cardMusic,
   closeness,
   distanceLabel,
   isClosestCandidate,
   MAX_OPEN_PICKS,
+  musicInCommon,
+  type CardMusic,
 } from "@/lib/closest";
 import { APP_NAME } from "@/lib/constants";
 import { generateMatchCode } from "@/lib/matching";
@@ -22,7 +25,7 @@ import { contactViews, type ContactView, type Result } from "./service";
 // others who turned it on, and only adults. A list row shows how someone fits
 // your card (age, sign, rough distance), never their music, city or contacts.
 // Two people who pick each other become a closest match and see each other's
-// contacts. None of this touches the twin search.
+// contacts and the music on each other's cards. None of this touches the twin search.
 
 /** The status page's way in. */
 export interface ClosestSummary {
@@ -44,6 +47,12 @@ export interface ClosestPerson {
   distance: string;
   /** 0-100, how close they come to my card. */
   closeness: number;
+  /**
+   * 0-100, how close I come to their card: why they'd pick me. Only for people
+   * who picked me and matches; picking can start from either side, so the two
+   * can be far apart.
+   */
+  youFit?: number;
   ageOk: boolean;
   signOk: boolean;
   /** I asked to match with them. */
@@ -57,6 +66,10 @@ export interface ClosestMatchView {
   contacts: ContactView[];
   note: string | null;
   firstMessage: string;
+  /** The music on their card, so there's something to talk about. */
+  music: CardMusic | null;
+  /** Artists (and the genre) both cards mention. */
+  inCommon: string[];
 }
 
 export type ClosestView =
@@ -78,9 +91,10 @@ export type ClosestView =
 const isAdult = (sub: Submission) => sub.self.age >= CLOSEST_MIN_AGE;
 const otherSub = (match: ClosestMatch, mine: string) => (match.subA === mine ? match.subB : match.subA);
 
-function describe(person: Submission, card: TwinCard, picked: boolean): ClosestPerson {
+function describe(person: Submission, card: TwinCard, picked: boolean, me?: Submission): ClosestPerson {
   const fit = closeness(person.self, card);
   return {
+    ...(me && { youFit: closeness(me.self, person.twin).score }),
     id: person.id,
     age: person.self.age,
     sign: person.self.sign,
@@ -163,7 +177,7 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
   const pickedMe = incoming
     .flatMap((id) => {
       const sub = listable(id);
-      return sub ? [describe(sub, card, false)] : [];
+      return sub ? [describe(sub, card, false, mine)] : [];
     })
     .sort((a, b) => b.closeness - a.closeness)
     .slice(0, 20);
@@ -172,14 +186,17 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
     active.flatMap((m) => {
       const sub = byId.get(otherSub(m, mine.id));
       if (!sub) return [];
+      const inCommon = musicInCommon(card, sub.twin);
       return [
         (async (): Promise<ClosestMatchView> => ({
           id: m.id,
           code: m.code,
-          person: describe(sub, card, true),
+          person: describe(sub, card, true, mine),
           contacts: await contactViews(sub.userId),
           note: sub.contactNote,
-          firstMessage: buildClosestMessage(m.code, APP_NAME),
+          firstMessage: buildClosestMessage(m.code, APP_NAME, inCommon),
+          music: cardMusic(sub.twin, sub.self.listenTime),
+          inCommon,
         }))(),
       ];
     }),

@@ -39,7 +39,7 @@ Open http://localhost:3000. With no Supabase keys the app runs in **demo mode**:
 | Twin-card parser | `src/lib/ocr/parse.ts` |
 | Matching rules and scoring | `src/lib/matching.ts` |
 | City search (offline GeoNames data) | `src/lib/cities.ts`, `src/app/api/cities` |
-| City names in other languages ("Wien", "Londres") | `src/data/city-aliases.json`, built by `scripts/build-city-aliases.mjs` |
+| City list and names in other languages ("Wien", "Londres") | `src/data/cities.tsv.gz`, built by `scripts/build-cities.mjs` from GeoNames cities500 |
 | Submit, match, reveal, delete | `src/server/service.ts` |
 | Storage (memory for demo, Supabase for real) | `src/server/repo/` |
 | The 5-step "Find my twin" flow | `src/app/find/FindFlow.tsx` |
@@ -69,7 +69,7 @@ accounts. Please never commit real Wrapped screenshots or card text. Report secu
 [MIT](LICENSE)
 
 City data comes from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
-via [all-the-cities](https://github.com/zeke/all-the-cities) and `src/data/city-aliases.json`.
+built into `src/data/cities.tsv.gz` (`scripts/build-cities.mjs`; re-run it now and then to pick up new places).
 
 ## Before launch
 

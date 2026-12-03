@@ -78,6 +78,31 @@ describe("cities", () => {
     // Numeric region codes mean nothing to people, so they're left out.
     expect(searchCities("Berlin")[0].region).toBeUndefined();
   });
+
+  it("finds a city with or without its \"City\"", () => {
+    // GeoNames calls it "Marikina City"; older data didn't have it at all.
+    for (const query of ["Marikina City", "Marikina", "Marikina City, Philippines"]) {
+      expect(searchCities(query)[0]).toMatchObject({ name: "Marikina City", country: "PH" });
+    }
+    expect(resolveCity("Marikina City, Philippines")).toMatchObject({ name: "Marikina City", country: "PH" });
+    // And the other way round: typed with "City", called plain "Taguig".
+    expect(searchCities("Taguig City")[0]).toMatchObject({ name: "Taguig", country: "PH" });
+    expect(searchCities("Pasig")[0]).toMatchObject({ name: "Pasig City", country: "PH" });
+  });
+
+  it("forgives a typo and finds later words of a name", () => {
+    expect(searchCities("Marikna")[0]).toMatchObject({ name: "Marikina City" });
+    expect(searchCities("Tangerang Selatan")[0]).toMatchObject({ name: "South Tangerang", country: "ID" });
+    expect(searchCities("Zzzzqx")).toEqual([]);
+  });
+
+  it("doesn't let a tiny exact namesake beat a big city being typed", () => {
+    expect(searchCities("Lo")[0].name).toBe("London");
+    expect(searchCities("Ber")[0].name).toBe("Berlin");
+    expect(searchCities("Bru")[0].name).toBe("Brussels");
+    expect(searchCities("Wien")[0].name).toBe("Vienna");
+    expect(searchCities("Brooklyn")[0]).toMatchObject({ country: "US", region: "NY" });
+  });
 });
 
 describe("localized places", () => {

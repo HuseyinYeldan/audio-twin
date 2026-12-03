@@ -52,7 +52,8 @@ export default function PrivacyPage() {
         <li>
           Your contacts and note are shown only to <strong>the people you match with</strong>: your twin, after a mutual
           match where you either turned on automatic reveal or tapped &ldquo;Yes&rdquo;, and a closest user, only if you
-          both picked each other.
+          both picked each other. A closest match also sees the music on your Wrapped card (artists, genre, song,
+          listening age) and when you usually listen.
         </li>
         <li>Your match never sees your birthday, exact city, email or account details.</li>
         <li>We don&rsquo;t sell data, show ads, or share data with Spotify or anyone else.</li>

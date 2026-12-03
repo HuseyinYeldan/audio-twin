@@ -1,6 +1,6 @@
 // "Match closest user": scoring, and the pick/match flow against the in-memory (demo) repo.
 import { beforeEach, describe, expect, it } from "vitest";
-import { closeness, distanceLabel, isClosestCandidate, MAX_OPEN_PICKS } from "@/lib/closest";
+import { buildClosestMessage, cardMusic, closeness, distanceLabel, isClosestCandidate, MAX_OPEN_PICKS, musicInCommon } from "@/lib/closest";
 import type { SelfDetails, TwinCard } from "@/lib/types";
 import {
   endClosestMatch,
@@ -74,6 +74,28 @@ describe("closeness", () => {
   });
 });
 
+describe("music on a closest match", () => {
+  it("reads the music off a card, and nothing when there's none", () => {
+    expect(cardMusic(youCard, "night")).toEqual({
+      artistPath: ["Paper Moths", "Velvet Coast"],
+      genre: "Shoegaze",
+      song: null,
+      listeningAge: 30,
+      listenTime: "night",
+    });
+    const bare = { ...youCard, artistA: null, artistB: null, genre: null, listeningAgeDecade: null };
+    expect(cardMusic(bare, "night")).toBeNull();
+  });
+
+  it("finds artists and a genre both cards mention", () => {
+    const theirs: TwinCard = { ...elsewhere, artistA: "velvet  coast", artistB: "Other", genre: "shoegaze", songArtist: "Paper Moths" };
+    expect(musicInCommon(youCard, theirs)).toEqual(["velvet  coast", "Paper Moths", "shoegaze"]);
+    // Genres are translated, so another language doesn't count.
+    expect(musicInCommon(youCard, { ...theirs, lang: "de" })).toEqual(["velvet  coast", "Paper Moths"]);
+    expect(buildClosestMessage("CLOSE-1234", "TwinFinder", ["Paper Moths"])).toContain("we both like Paper Moths");
+  });
+});
+
 describe("closest users (demo store)", () => {
   it("is off until turned on, and lists only people who turned it on", async () => {
     await addUser("demo-alex", youSelf, youCard, false);
@@ -86,6 +108,7 @@ describe("closest users (demo store)", () => {
     if (view.state !== "on") throw new Error("expected on");
     expect(view.people).toHaveLength(1);
     expect(view.people[0]).toMatchObject({ age: 27, sign: "gemini", signOk: true, distance: "within 25 km of Brussels" });
+    expect(view.people[0].youFit).toBeUndefined();
     // No contacts, music or city in the list.
     const text = JSON.stringify(view.people);
     expect(text).not.toContain("demo-sam.ig");
@@ -103,6 +126,8 @@ describe("closest users (demo store)", () => {
     const samView = await getClosestView("demo-sam");
     if (samView.state !== "on") throw new Error("expected on");
     expect(samView.pickedMe.map((p) => p.id)).toEqual([alex!.id]);
+    // Sam sees how close Sam comes to Alex's card: why Alex picked them.
+    expect(samView.pickedMe[0].youFit).toBe(closeness(nearYourCard, youCard).score);
     expect(samView.people.map((p) => p.id)).not.toContain(alex!.id);
     expect(JSON.stringify(samView)).not.toContain("demo-alex.ig");
 
@@ -112,6 +137,11 @@ describe("closest users (demo store)", () => {
     expect(alexView.matches).toHaveLength(1);
     expect(alexView.matches[0].contacts.map((c) => c.display)).toEqual(["@demo-sam.ig"]);
     expect(alexView.matches[0].code).toMatch(/^CLOSE-\d{4}$/);
+    // Scored both ways, and their music is there to talk about.
+    expect(alexView.matches[0].person.closeness).toBe(closeness(nearYourCard, youCard).score);
+    expect(alexView.matches[0].person.youFit).toBe(closeness(youSelf, sam.twin).score);
+    expect(alexView.matches[0].music?.artistPath).toEqual(["Paper Moths", "Velvet Coast"]);
+    expect(alexView.matches[0].inCommon).toEqual(["Paper Moths", "Velvet Coast", "Shoegaze"]);
     expect(alexView.people).toHaveLength(0);
 
     // The twin search carries on: a closest match isn't a twin match.

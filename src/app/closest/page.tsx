@@ -54,7 +54,7 @@ async function ClosestBody() {
         <ul className="card flex flex-col gap-2 p-5 text-sm text-white/80">
           <li>• You&rsquo;ll see the people closest to your card, and they&rsquo;ll be able to see you.</li>
           <li>• Others only see your age, star sign and roughly how far you are from their card&rsquo;s place. Never your music, city, name or contacts.</li>
-          <li>• Only people who turned this on are listed. Your contacts are shared only if you both pick each other.</li>
+          <li>• Only people who turned this on are listed. If you both pick each other, you see each other&rsquo;s contacts and the music on your Wrapped cards.</li>
           <li>• Your twin search keeps running. You can turn this off any time.</li>
         </ul>
         <form action={closestOnAction}>
@@ -133,7 +133,7 @@ function Heading({ card }: { card: TwinCard }) {
       <p className="text-sm leading-relaxed text-white/70">
         These people are <strong className="text-white">not your audio twin</strong>. They&rsquo;re the users whose age,
         star sign and location come closest to your Wrapped card ({card.age}, {signLabel(card.sign)}, near{" "}
-        {cityLabel(card.city)}). If you both pick each other, you&rsquo;ll see each other&rsquo;s contacts.
+        {cityLabel(card.city)}). If you both pick each other, you&rsquo;ll see each other&rsquo;s contacts and music.
       </p>
     </header>
   );
@@ -151,6 +151,9 @@ function PersonRow({ person, label }: { person: ClosestPerson; label?: string })
           <span className={person.ageOk ? "text-lime" : undefined}>Age {person.age}</span> ·{" "}
           <span className={person.signOk ? "text-lime" : undefined}>{signLabel(person.sign)}</span> · {person.distance}
         </span>
+        {person.youFit !== undefined && (
+          <span className="text-xs text-white/60">You fit their card {person.youFit}%</span>
+        )}
       </div>
       <PickButton personId={person.id} picked={person.picked} label={label} />
     </li>

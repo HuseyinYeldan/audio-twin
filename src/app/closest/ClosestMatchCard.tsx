@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { endClosestMatchAction, reportClosestMatchAction } from "@/app/actions";
 import { NotTwinTag } from "@/components/NotTwinTag";
-import { signLabel } from "@/lib/text";
+import type { CardMusic } from "@/lib/closest";
+import { listenTimeLabel, signLabel } from "@/lib/text";
 import type { ClosestMatchView } from "@/server/closest";
 
 /** Someone I picked who picked me back: their contacts, a match code and a first message. */
@@ -19,16 +20,21 @@ export function ClosestMatchCard({ match }: { match: ClosestMatchView }) {
 
   return (
     <li className="card flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold">You both picked each other</span>
-          <NotTwinTag />
-        </div>
-        <span className="text-sm text-white/60">{person.closeness}% close</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">You both picked each other</span>
+        <NotTwinTag />
       </div>
-      <p className="text-sm text-white/70">
-        {person.age} · {signLabel(person.sign)} · {person.distance}. Not your audio twin, but the closest match to your card.
+      <p className="-mt-2 text-sm text-white/70">
+        {person.age} · {signLabel(person.sign)} · {person.distance}
       </p>
+
+      {/* Picking can start from either side, so say how close it is both ways. */}
+      <dl className="grid grid-cols-2 gap-2">
+        <Fit label="They fit your card" score={person.closeness} />
+        {person.youFit !== undefined && <Fit label="You fit their card" score={person.youFit} />}
+      </dl>
+
+      {match.music && <TheirMusic music={match.music} inCommon={match.inCommon} />}
 
       <ul className="flex flex-col gap-2">
         {match.contacts.map((c) => (
@@ -87,5 +93,65 @@ export function ClosestMatchCard({ match }: { match: ClosestMatchView }) {
         </details>
       </div>
     </li>
+  );
+}
+
+function Fit({ label, score }: { label: string; score: number }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5">
+      <dt className="text-xs text-white/60">{label}</dt>
+      <dd className="value text-lg">{score}%</dd>
+    </div>
+  );
+}
+
+/** What they listen to, from their Wrapped card: something to talk about. */
+function TheirMusic({ music, inCommon }: { music: CardMusic; inCommon: string[] }) {
+  const { artistPath, song, genre, listeningAge, listenTime } = music;
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-surface-2 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="font-semibold">Their music</h3>
+        <span className="text-xs text-muted">from their Wrapped card</span>
+      </div>
+
+      {inCommon.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-white/60">You both like</span>
+          {inCommon.map((name) => (
+            <span key={name} className="rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-ink">
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {artistPath && (
+          <MusicFact label="Artist path" span>
+            {artistPath[0]} <span className="text-white/50">→</span> {artistPath[1]}
+          </MusicFact>
+        )}
+        {song && (
+          <MusicFact label="On repeat" span>
+            {song.title}
+            {song.artist && <span className="font-sans font-medium text-white/70"> by {song.artist}</span>}
+            {song.plays && <span className="font-sans font-medium text-white/50"> · {song.plays}+ plays</span>}
+          </MusicFact>
+        )}
+        {genre && <MusicFact label="Top genre">{genre}</MusicFact>}
+        {listeningAge && <MusicFact label="Listening age">{listeningAge}s</MusicFact>}
+        {listenTime && <MusicFact label="Usually listens">{listenTimeLabel(listenTime)}</MusicFact>}
+      </dl>
+    </section>
+  );
+}
+
+function MusicFact({ label, span, children }: { label: string; span?: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex min-w-0 flex-col gap-0.5 ${span ? "col-span-2" : ""}`}>
+      <dt className="text-xs text-white/60">{label}</dt>
+      <dd className="value break-words text-[0.95rem] leading-snug">{children}</dd>
+    </div>
   );
 }

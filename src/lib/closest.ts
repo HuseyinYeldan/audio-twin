@@ -2,7 +2,8 @@
 // come nearest to your Wrapped card. They are not your twin, so every screen
 // tags them "Not Twin". Pure functions; the service decides who may see whom.
 import { distanceKm } from "./geo";
-import type { SelfDetails, TwinCard } from "./types";
+import { normalizeText } from "./text";
+import type { ListenTime, SelfDetails, TwinCard } from "./types";
 
 /** Picking strangers is for adults only, on both sides. */
 export const CLOSEST_MIN_AGE = 18;
@@ -72,6 +73,56 @@ export function distanceLabel(km: number, placeName: string): string {
   return `over 1,000 km from ${placeName}`;
 }
 
-export function buildClosestMessage(code: string, appName: string): string {
-  return `Hey! We matched as closest users on ${appName}. Not audio twins, but close 🎧 Match code ${code}.`;
+/**
+ * The music on someone's Wrapped twin card. That card lists what they share
+ * with their twin, so it reads as their own taste. Shown only to a closest
+ * match (both picked each other), never in a list.
+ */
+export interface CardMusic {
+  /** Wrapped's "you two hop from A to B". */
+  artistPath: [string, string] | null;
+  genre: string | null;
+  song: { title: string; artist: string | null; plays: number | null } | null;
+  /** Wrapped's listening age, e.g. 30 for "30s". */
+  listeningAge: number | null;
+  /** From their own details: the card's "usually listens" is about their twin. */
+  listenTime: ListenTime | null;
+}
+
+export function cardMusic(card: TwinCard, listenTime: ListenTime | null): CardMusic | null {
+  const music: CardMusic = {
+    artistPath: card.artistA && card.artistB ? [card.artistA, card.artistB] : null,
+    genre: card.genre,
+    song: card.songTitle ? { title: card.songTitle, artist: card.songArtist, plays: card.songPlays } : null,
+    listeningAge: card.listeningAgeDecade,
+    listenTime,
+  };
+  return music.artistPath || music.genre || music.song || music.listeningAge ? music : null;
+}
+
+function cardArtists(card: TwinCard): string[] {
+  return [card.artistA, card.artistB, card.songArtist].filter((a): a is string => Boolean(a?.trim()));
+}
+
+/**
+ * Artists, and the genre, that both cards mention: something to open with.
+ * Genres are translated, so they only count when both cards are in one language.
+ */
+export function musicInCommon(mine: TwinCard, theirs: TwinCard): string[] {
+  const ours = new Set(cardArtists(mine).map(normalizeText));
+  const shared = new Map<string, string>();
+  for (const artist of cardArtists(theirs)) {
+    const key = normalizeText(artist);
+    if (key && ours.has(key) && !shared.has(key)) shared.set(key, artist);
+  }
+  const both = [...shared.values()];
+  if (mine.genre && theirs.genre && mine.lang === theirs.lang && normalizeText(mine.genre) === normalizeText(theirs.genre)) {
+    both.push(theirs.genre);
+  }
+  return both;
+}
+
+export function buildClosestMessage(code: string, appName: string, inCommon: string[] = []): string {
+  const hook = inCommon.length > 0 ? `we both like ${inCommon[0]}` : "close";
+  return `Hey! We matched as closest users on ${appName}. Not audio twins, but ${hook} 🎧 Match code ${code}.`;
 }

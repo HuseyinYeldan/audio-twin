@@ -11,8 +11,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
-  // Reads its data file from disk at runtime, so keep it out of the bundle.
-  serverExternalPackages: ["all-the-cities"],
+  // The city search reads its data from disk at runtime (src/lib/cities.ts),
+  // which the tracer can't see, so ship the file with every server route.
+  outputFileTracingIncludes: {
+    "/*": ["./src/data/cities.tsv.gz"],
+    "/**": ["./src/data/cities.tsv.gz"],
+  },
   turbopack: {
     rules: {
       "*.css": {

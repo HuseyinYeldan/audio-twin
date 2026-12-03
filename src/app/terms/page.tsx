@@ -32,7 +32,8 @@ export default function TermsPage() {
       </p>
       <p>
         Closest users, marked &ldquo;Not Twin&rdquo;, are people who come close to your Wrapped card but are not your
-        twin. The feature is optional and only for people 18 and over.
+        twin. The feature is optional and only for people 18 and over. If you both pick each other, you see each
+        other&rsquo;s contacts and the music on your Wrapped cards.
       </p>
       <h2>Safety</h2>
       <p>

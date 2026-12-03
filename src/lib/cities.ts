@@ -1,8 +1,10 @@
-// Server-side city lookup backed by GeoNames data (all-the-cities, MIT; and
-// other names per city from GeoNames cities15000, CC BY 4.0, see
-// scripts/build-city-aliases.mjs). Runs offline: no geocoding API, no cost.
-import allTheCities from "all-the-cities";
-import cityAliases from "@/data/city-aliases.json";
+// Server-side city lookup backed by GeoNames cities500 (CC BY 4.0): every place
+// with 500+ people and its names in other languages, built into
+// src/data/cities.tsv.gz by scripts/build-cities.mjs. Runs offline: no
+// geocoding API, no cost.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { countryCodesFor, countryName } from "./country";
 import { editDistance, normalizeText } from "./text";
 import type { City } from "./types";
@@ -51,32 +53,48 @@ export function nameVariants(name: string, altName?: string): string[] {
     parts.forEach(add);
     add([...parts].reverse().join(" "));
   }
+  // Wrapped and people say "Marikina City" or "Pasig" for what GeoNames calls
+  // "Marikina" or "Pasig City", so the bare name counts too.
+  for (const variant of [...variants]) {
+    const plain = withoutCityWord(variant);
+    if (plain) variants.add(plain);
+  }
   return [...variants];
 }
 
-const ALIASES: Record<number, string[] | undefined> = cityAliases;
-
-function withAliases(own: string[], aliases: string[] = []) {
-  return { variants: [...own, ...aliases], ownNames: own.length };
+/** "marikina city" or "city of marikina" → "marikina"; null when there's no such word. */
+export function withoutCityWord(name: string): string | null {
+  const plain = name.replace(/^city of /, "").replace(/ city$/, "");
+  return plain !== name && plain.length >= 2 ? plain : null;
 }
 
 let index: IndexedCity[] | null = null;
 let byId: Map<number, IndexedCity> | null = null;
 
+/**
+ * One line per place, biggest first (see scripts/build-cities.mjs):
+ * id, name, ascii name, country, region, population, lat, lng, other names.
+ * Read from disk rather than bundled; next.config.ts ships the file with the server.
+ */
 function load(): IndexedCity[] {
   if (index) return index;
-  index = allTheCities
-    .map((c) => ({
-      id: c.cityId,
-      name: c.name,
-      ...withAliases(nameVariants(c.name, c.altName), ALIASES[c.cityId]),
-      country: c.country,
-      region: readableRegion(c.adminCode),
-      population: c.population,
-      lat: c.loc.coordinates[1],
-      lng: c.loc.coordinates[0],
-    }))
-    .sort((a, b) => b.population - a.population);
+  const text = gunzipSync(readFileSync(join(process.cwd(), "src/data/cities.tsv.gz"))).toString("utf8");
+  index = text.split("\n").map((line) => {
+    const [id, name, ascii, country, region, population, lat, lng, aliases] = line.split("\t");
+    const own = nameVariants(name, ascii || undefined);
+    const others = aliases ? aliases.split("|").filter((a) => !own.includes(a)) : [];
+    return {
+      id: Number(id),
+      name,
+      variants: [...own, ...others],
+      ownNames: own.length,
+      country,
+      region: readableRegion(region),
+      population: Number(population),
+      lat: Number(lat),
+      lng: Number(lng),
+    };
+  });
   byId = new Map(index.map((c) => [c.id, c]));
   return index;
 }
@@ -101,26 +119,36 @@ export function getCityById(id: number): City | null {
 
 // "word": a whole-word start ("new york" in "new york city"). A city's own names
 // rank above its names in other languages for partial matches, so "Ber" offers
-// Berlin before Véroia ("Berrhoia").
-type Tier = "exact" | "word" | "prefix" | "aliasWord" | "aliasPrefix";
-const PARTIAL_TIERS = ["word", "prefix", "aliasWord", "aliasPrefix"] as const;
+// Berlin before Véroia ("Berrhoia"). "inner": a later word of the name
+// ("marikina" in "lungsod ng marikina"), the last resort.
+type Tier = "exact" | "aliasExact" | "word" | "prefix" | "aliasWord" | "aliasPrefix" | "inner";
+const TIER_ORDER: Tier[] = ["exact", "aliasExact", "word", "prefix", "aliasWord", "aliasPrefix", "inner"];
+
+/**
+ * Autocomplete with no country: how much a fit counts, times population. An
+ * exact name wins over a same-sized city that merely starts that way, but a
+ * village called "Lo" doesn't beat London when someone types "Lo". Partial
+ * fits of other-language names come after, by size: Beirut's many spellings
+ * mustn't push Berlin down for "Ber".
+ */
+const TIER_WEIGHT: Partial<Record<Tier, number>> = { exact: 20, aliasExact: 10, word: 1, prefix: 1 };
 
 /** How `name` fits a city: the same name, or the start of one of its names. */
 function tierOf(city: IndexedCity, name: string): Tier | null {
   let best: Tier | null = null;
-  const rank = (tier: Tier) => PARTIAL_TIERS.indexOf(tier as (typeof PARTIAL_TIERS)[number]);
+  const rank = (tier: Tier) => TIER_ORDER.indexOf(tier);
   city.variants.forEach((variant, i) => {
     if (best === "exact") return;
-    if (variant === name) {
-      best = "exact";
-      return;
-    }
     const own = i < city.ownNames;
-    const tier: Tier | null = variant.startsWith(`${name} `)
+    const tier: Tier | null = variant === name
+      ? own ? "exact" : "aliasExact"
+      : variant.startsWith(`${name} `)
       ? own ? "word" : "aliasWord"
       : variant.startsWith(name)
         ? own ? "prefix" : "aliasPrefix"
-        : null;
+        : variant.includes(` ${name}`)
+          ? "inner"
+          : null;
     if (tier && (best === null || rank(tier) < rank(best))) best = tier;
   });
   return best;
@@ -132,22 +160,40 @@ function tierOf(city: IndexedCity, name: string): Tier | null {
  */
 function search(name: string, countries: string[] | null, limit: number, exactOnly = false): IndexedCity[] {
   const cities = load();
-  const tiers: Record<Tier, IndexedCity[]> = { exact: [], word: [], prefix: [], aliasWord: [], aliasPrefix: [] };
+  const tiers: Record<Tier, IndexedCity[]> = {
+    exact: [], aliasExact: [], word: [], prefix: [], aliasWord: [], aliasPrefix: [], inner: [],
+  };
+  const fits: Array<{ city: IndexedCity; tier: Tier }> = [];
+  // Biggest first, so stopping at `limit` exact names keeps the biggest ones.
   for (const city of cities) {
     if (countries && !countries.includes(city.country)) continue;
     const tier = tierOf(city, name);
-    if (tier) tiers[tier].push(city);
-    if (tiers.exact.length >= limit) break;
+    if (!tier) continue;
+    tiers[tier].push(city);
+    fits.push({ city, tier });
+    if (tiers.exact.length + tiers.aliasExact.length >= limit) break;
   }
-  if (exactOnly) return tiers.exact.slice(0, limit);
+  const bySize = (a: IndexedCity, b: IndexedCity) => b.population - a.population;
+  const exact = [...tiers.exact, ...tiers.aliasExact].sort(bySize);
+  if (exactOnly) return exact.slice(0, limit);
+
+  if (!countries) {
+    if (fits.length > 0) {
+      const score = (f: { city: IndexedCity; tier: Tier }) => f.city.population * (TIER_WEIGHT[f.tier] ?? 0);
+      const lead = fits.filter((f) => TIER_WEIGHT[f.tier]).sort((a, b) => score(b) - score(a));
+      return [...lead.map((f) => f.city), ...[...tiers.aliasWord, ...tiers.aliasPrefix].sort(bySize), ...tiers.inner].slice(0, limit);
+    }
+    // Nothing starts like that anywhere: most likely a typo ("Marikna").
+    return closeSpellings(cities, name, null).slice(0, limit).map((c) => c.city);
+  }
   // Whole-word starts only lead when resolving card text (below); typing "Lo"
   // should offer London before Lo Prado, so here they merge by size.
-  const bySize = (a: IndexedCity, b: IndexedCity) => b.population - a.population;
   const partial = [
     ...[...tiers.word, ...tiers.prefix].sort(bySize),
     ...[...tiers.aliasWord, ...tiers.aliasPrefix].sort(bySize),
+    ...tiers.inner,
   ];
-  if (tiers.exact.length > 0 || !countries) return [...tiers.exact, ...partial].slice(0, limit);
+  if (exact.length > 0) return [...exact, ...partial].slice(0, limit);
 
   // No exact name in that country: Wrapped may use a translated name ("Lucerna"
   // or "Lucerne" for Luzern, "Milano" for Milan), or OCR misread a letter. A
@@ -157,17 +203,27 @@ function search(name: string, countries: string[] | null, limit: number, exactOn
   const near = [...close.filter((c) => c.distance <= 1).map((c) => c.city), ...tiers.word, ...tiers.aliasWord].sort(
     (a, b) => b.population - a.population,
   );
-  const ranked = [...near, ...close.filter((c) => c.distance > 1).map((c) => c.city), ...tiers.prefix, ...tiers.aliasPrefix];
+  const ranked = [
+    ...near,
+    ...close.filter((c) => c.distance > 1).map((c) => c.city),
+    ...tiers.prefix,
+    ...tiers.aliasPrefix,
+    ...tiers.inner,
+  ];
   return [...new Map(ranked.map((c) => [c.id, c])).values()].slice(0, limit);
 }
 
-/** Cities in `countries` within a small edit distance of `name`, closest then biggest first. */
-function closeSpellings(cities: IndexedCity[], name: string, countries: string[]) {
-  const max = name.length >= 7 ? 2 : name.length >= 4 ? 1 : 0;
+/**
+ * Cities within a small edit distance of `name`, closest then biggest first.
+ * Anywhere (`countries` null) only allows one slip, and only in longer names:
+ * the whole world has a lot of near-namesakes.
+ */
+function closeSpellings(cities: IndexedCity[], name: string, countries: string[] | null) {
+  const max = countries ? (name.length >= 7 ? 2 : name.length >= 4 ? 1 : 0) : name.length >= 5 ? 1 : 0;
   if (max === 0) return [];
   const close: Array<{ city: IndexedCity; distance: number }> = [];
   for (const city of cities) {
-    if (!countries.includes(city.country)) continue;
+    if (countries && !countries.includes(city.country)) continue;
     const distance = Math.min(...city.variants.map((v) => editDistance(name, v, max)));
     if (distance <= max) close.push({ city, distance });
   }
@@ -185,7 +241,15 @@ export function searchCities(query: string, limit = 8): City[] {
   if (name.length < 2) return [];
   const countryText = rest.join(" ").trim();
   const { codes } = countryText ? countryCodesFor(countryText) : { codes: [] };
-  return search(name, codes.length > 0 ? codes : null, limit).map(toCity);
+  const countries = codes.length > 0 ? codes : null;
+  const found = search(name, countries, limit);
+  // Typed "Marikina City" for a place GeoNames calls plain "Marikina".
+  const plain = withoutCityWord(name);
+  if (plain && found.length < limit) {
+    const seen = new Set(found.map((c) => c.id));
+    found.push(...search(plain, countries, limit).filter((c) => !seen.has(c.id)));
+  }
+  return found.slice(0, limit).map(toCity);
 }
 
 /**
