@@ -6,12 +6,6 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next();
-  // Link preloads stop before reading the session (the Supabase client waits
-  // for a real request), so refreshing here would only race the real visit:
-  // several refreshes of one token at once, each a call to Supabase Auth.
-  if (request.headers.has("next-router-prefetch") || request.headers.has("next-router-segment-prefetch")) {
-    return NextResponse.next();
-  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
@@ -33,7 +27,23 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Each run of this file is a paid-for server call, so it only runs where a page
+// reads the session on the server: the signed-in pages and sign-in itself
+// (their Server Functions post to the same paths, so they're covered too).
+// Public pages read nothing, and the header checks the cookie in the browser.
+//
+// Link preloads are skipped as well. They stop before reading the session (the
+// Supabase client waits for a real request), so refreshing there would only
+// race the real visit. Next.js hides these headers from the code above, so the
+// check has to live here, written out in full: the matcher must be a literal.
 export const config = {
-  // City search (/api) needs no login, and fires on every keystroke.
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    {
+      source: "/(find|status|closest|settings|admin|signin)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "next-router-segment-prefetch" },
+      ],
+    },
+  ],
 };

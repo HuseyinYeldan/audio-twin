@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/actions";
 import { Loading } from "@/components/Loading";
-import { requireUser } from "@/server/auth";
+import { isAdmin, requireUser } from "@/server/auth";
 import { getContactsView, getSelfDetailsView } from "@/server/service";
 import { DeleteDataButton } from "./DeleteDataButton";
 import { EditContacts } from "./EditContacts";
@@ -29,6 +29,11 @@ async function SettingsBody() {
       <section className="card flex flex-col gap-1 p-5">
         <span className="label">Signed in as</span>
         <span className="value">{user.label}</span>
+        {isAdmin(user) && (
+          <Link href="/admin" className="pill pill-secondary mt-2 self-start">
+            Admin
+          </Link>
+        )}
       </section>
 
       <section className="card flex flex-col gap-3 p-5">
