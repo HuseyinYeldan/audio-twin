@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Prose } from "@/components/Prose";
-import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME, PLUS_PLAN_NAME } from "@/lib/constants";
+import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Your account:</strong> an ID and your email address. If you sign in with Google, also your Google
           profile picture URL (Google shares nothing else: no contacts, no Gmail). If you sign in with email, we send
-          you a one-time code and nothing else. Used to keep your data yours, retain any past {PLUS_PLAN_NAME} purchase record, and optionally display your avatar on
+          you a one-time code and nothing else. Used to keep your data yours and optionally display your avatar on
           Closest listener cards.
         </li>
         <li>
@@ -65,22 +65,6 @@ export default function PrivacyPage() {
         <li>We never sell your personal data or share your card, contacts, or matches with Spotify or advertisers.</li>
       </ul>
 
-      <h2>Past purchases</h2>
-      <p>
-        All {APP_NAME} features are currently free, and checkout is unavailable. Any earlier purchases of{" "}
-        <strong>{PLUS_PLAN_NAME}</strong> were processed by our Merchant of Record, <strong>Polar.sh</strong> (Polar
-        Software, Inc.). Polar collected payment details, billing country, and tax information to process those orders
-        and issue receipts. {APP_NAME} never sees or stores card numbers; we retain order IDs and payment status for
-        accounting and support. See{" "}
-        <a href="https://polar.sh/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-lime underline hover:text-white">
-          Polar&rsquo;s Privacy Policy
-        </a>{" "}
-        and our{" "}
-        <Link href="/refunds" className="text-lime underline hover:text-white">
-          Refund Policy
-        </Link>
-        .
-      </p>
 
       <h2>Ads</h2>
       <p>
@@ -137,10 +121,6 @@ export default function PrivacyPage() {
         . You can delete your account and all your data yourself any time in Settings. See also our{" "}
         <Link href="/terms" className="text-lime underline hover:text-white">
           Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link href="/refunds" className="text-lime underline hover:text-white">
-          Refund Policy
         </Link>
         .
       </p>

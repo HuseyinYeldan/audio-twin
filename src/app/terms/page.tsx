@@ -6,7 +6,6 @@ import {
   CONTACT_EMAIL,
   contactMailto,
   OPERATOR_NAME,
-  PLUS_PLAN_NAME,
 } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -57,21 +56,10 @@ export default function TermsPage() {
         only shown when both listeners mutually choose to connect.
       </p>
 
-      <h2>Pricing</h2>
+      <h2>Price</h2>
       <p>
-        All {APP_NAME} features are currently free, including closest-listener and music-taste overlap discovery, live
-        taste rarity analytics, and 9:16 story cards. There are no paid plans or subscriptions. See our{" "}
-        <Link href="/pricing" className="text-lime underline hover:text-white">
-          Pricing page
-        </Link>
-        .
-      </p>
-      <p>
-        Any earlier purchases of <strong>{PLUS_PLAN_NAME}</strong> remain subject to the{" "}
-        <Link href="/refunds" className="text-lime underline hover:text-white">
-          14-day Refund Policy
-        </Link>
-        .
+        {APP_NAME} is free. There are no paid plans, subscriptions or purchases. If you&rsquo;d like to support it, you
+        can leave a tip; tips are voluntary and don&rsquo;t unlock anything.
       </p>
 
       <h2>Safety &amp; moderation</h2>
@@ -85,17 +73,13 @@ export default function TermsPage() {
       <h2>Changes &amp; contact</h2>
       <p>
         We may update these terms from time to time and will update the date at the top of this page. Questions about
-        these terms or billing? Contact {OPERATOR_NAME} at{" "}
+        these terms? Contact {OPERATOR_NAME} at{" "}
         <a href={contactMailto(`${APP_NAME} terms question`)} className="text-lime underline hover:text-white">
           {CONTACT_EMAIL}
         </a>
         . See also our{" "}
         <Link href="/privacy" className="text-lime underline hover:text-white">
           Privacy Policy
-        </Link>{" "}
-        and{" "}
-        <Link href="/refunds" className="text-lime underline hover:text-white">
-          Refund Policy
         </Link>
         .
       </p>

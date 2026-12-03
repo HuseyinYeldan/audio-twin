@@ -21,9 +21,6 @@ export function Header() {
         </span>
       </Link>
       <div className="flex items-center gap-1">
-        <Link href="/pricing" className="pill pill-ghost min-h-9 px-2.5 text-sm sm:px-3">
-          Pricing
-        </Link>
         <ContactMenu />
         {isDemoMode() ? (
           <Suspense fallback={<span className="h-9 w-20" />}>
@@ -86,9 +83,6 @@ export function Footer() {
           (CC BY 4.0).
         </p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/pricing" className="inline-flex min-h-10 items-center px-1 hover:text-white">
-            Pricing
-          </Link>
           <Link href="/guides" className="inline-flex min-h-10 items-center px-1 hover:text-white">
             Guides
           </Link>
@@ -97,9 +91,6 @@ export function Footer() {
           </Link>
           <Link href="/terms" className="inline-flex min-h-10 items-center px-1 hover:text-white">
             Terms
-          </Link>
-          <Link href="/refunds" className="inline-flex min-h-10 items-center px-1 hover:text-white">
-            Refunds
           </Link>
         </div>
       </div>

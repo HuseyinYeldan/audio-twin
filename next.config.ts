@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
     "/*": ["./src/data/cities.tsv.gz"],
     "/**": ["./src/data/cities.tsv.gz"],
   },
+  // Everything is free: the old Pricing and Refund Policy pages are gone.
+  async redirects() {
+    return [
+      { source: "/pricing", destination: "/", permanent: true },
+      { source: "/refunds", destination: "/", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
