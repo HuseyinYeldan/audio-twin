@@ -1,4 +1,4 @@
-// "Closest listeners" & TwinFinder Plus: scoring, blurred paywall, free match-back,
+// "Closest listeners": scoring, free discovery, consent-based matches,
 // Music-Taste Overlap Discovery, Taste Rarity, and pick/match flows against memory repo.
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -9,7 +9,7 @@ import {
   isClosestCandidate,
   musicInCommon,
   musicOverlap,
-  PLUS_MAX_OPEN_PICKS,
+  MAX_OPEN_PICKS,
 } from "@/lib/closest";
 import type { SelfDetails, TwinCard } from "@/lib/types";
 import {
@@ -140,33 +140,31 @@ describe("music on a closest match", () => {
   });
 });
 
-describe("closest listeners & TwinFinder Plus (demo store)", () => {
-  it("redacts candidate details for free users while showing real counts and previews", async () => {
+describe("closest listeners (demo store)", () => {
+  it("shows free users full closest and music lists and allows match requests", async () => {
     await addUser("demo-alex", youSelf, youCard, false, false);
     const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, true);
+    for (let i = 0; i < 10; i += 1) {
+      await addUser(`demo-near-${i}`, nearYourCard, elsewhere);
+    }
 
     expect((await getClosestView("demo-alex")).state).toBe("off");
     await setClosestOptIn("demo-alex", true);
     const freeView = await getClosestView("demo-alex");
     if (freeView.state !== "on") throw new Error("expected on");
     expect(freeView.isPlus).toBe(false);
-    expect(freeView.people).toHaveLength(0);
-    expect(freeView.musicMatches).toHaveLength(0);
-    expect(freeView.totalClosestCount).toBe(1);
-    expect(freeView.lockedClosest).toHaveLength(1);
-    expect(freeView.lockedClosest[0].isSupporter).toBe(true);
-    expect(freeView.lockedClosest[0].blurredAvatarUrl).toMatch(/^\/api\/avatar\/blur\?t=[A-Za-z0-9_-]+$/);
-    // Free users cannot initiate a new pick.
-    expect((await pickClosest("demo-alex", sam.id)).ok).toBe(false);
-    // Nothing identifying leaks into the redacted payload.
-    const serialized = JSON.stringify(freeView.lockedClosest);
-    expect(serialized).not.toContain(sam.id);
-    expect(serialized).not.toContain("demo-sam");
-    expect(serialized).not.toContain("Leuven");
-    expect(serialized).not.toContain("googleusercontent.com");
+    expect(freeView.people).toHaveLength(11);
+    expect(freeView.people.find((person) => person.id === sam.id)).toMatchObject({
+      id: sam.id,
+      age: nearYourCard.age,
+      avatarUrl: "https://lh3.googleusercontent.com/a/demo-sam",
+    });
+    expect(freeView.musicMatches.length).toBeGreaterThan(0);
+    expect(freeView.maxPicks).toBe(MAX_OPEN_PICKS);
+    expect((await pickClosest("demo-alex", sam.id)).ok).toBe(true);
   });
 
-  it("unlocks unblurred lists, music overlap, rarity stats, and supporter badge for Plus users", async () => {
+  it("keeps music overlap, rarity stats, and legacy supporter badges for past buyers", async () => {
     await addUser("demo-alex", youSelf, youCard, true, true);
     await addUser("demo-sam", nearYourCard, elsewhere, true, true);
     await addUser("demo-robin", { ...nearYourCard, age: 26 }, elsewhere, false, false);
@@ -195,7 +193,7 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect(view.rarity.totalCards).toBe(3);
   });
 
-  it("lets a free recipient match back when a Plus user picks them, and reveals contacts only then", async () => {
+  it("lets free users match back and reveals contacts only after mutual consent", async () => {
     await addUser("demo-alex", youSelf, youCard, true, true);
     // Sam is FREE (plus = false), and Sam's card fits Alex.
     const sam = await addUser(
@@ -244,8 +242,7 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     await addUser("demo-alex", youSelf, youCard, true, true);
     const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, false);
     const alex = (await getRepo().getSubmissionByUser("demo-alex"))!;
-    expect((await pickClosest("demo-sam", alex.id)).ok).toBe(false);
-    await pickClosest("demo-alex", sam.id);
+    expect(await pickClosest("demo-alex", sam.id)).toEqual({ ok: true, matched: false });
     expect(await pickClosest("demo-sam", alex.id)).toEqual({ ok: true, matched: true });
     const view = await getClosestView("demo-alex");
     if (view.state !== "on") throw new Error("expected on");
@@ -279,9 +276,9 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     if (status.state === "searching") expect(status.closest.allowed).toBe(false);
   });
 
-  it("refuses ineligible targets, caps Plus requests at 25, and revokes on refund", async () => {
+  it("refuses ineligible targets, caps free requests at 25, and revokes legacy supporter records", async () => {
     const repo = getRepo();
-    await addUser("demo-alex", youSelf, youCard, true, true);
+    await addUser("demo-alex", youSelf, youCard, true, false);
     const farNoMusic = await addUser(
       "far",
       { ...nearYourCard, age: 40 },
@@ -290,15 +287,15 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect((await pickClosest("demo-alex", farNoMusic.id)).ok).toBe(false);
 
     const people = [];
-    for (let i = 0; i <= PLUS_MAX_OPEN_PICKS; i += 1) {
+    for (let i = 0; i <= MAX_OPEN_PICKS; i += 1) {
       people.push(await addUser(`near-${i}`, nearYourCard, elsewhere));
     }
-    for (const p of people.slice(0, PLUS_MAX_OPEN_PICKS)) {
+    for (const p of people.slice(0, MAX_OPEN_PICKS)) {
       expect((await pickClosest("demo-alex", p.id)).ok).toBe(true);
     }
-    expect((await pickClosest("demo-alex", people[PLUS_MAX_OPEN_PICKS].id)).ok).toBe(false);
+    expect((await pickClosest("demo-alex", people[MAX_OPEN_PICKS].id)).ok).toBe(false);
     await unpickClosest("demo-alex", people[0].id);
-    expect((await pickClosest("demo-alex", people[PLUS_MAX_OPEN_PICKS].id)).ok).toBe(true);
+    expect((await pickClosest("demo-alex", people[MAX_OPEN_PICKS].id)).ok).toBe(true);
 
     // Webhook idempotency + order refund revokes Plus cleanly.
     expect(await repo.recordWebhookEvent("wh_1", "polar", "order.paid")).toBe(true);
@@ -307,7 +304,7 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     expect(await repo.hasPlus("demo-alex")).toBe(false);
   });
 
-  it("never leaks avatarUrl to unpaid viewers and respects hideAvatar opt-out", async () => {
+  it("shows avatars to all viewers while respecting the listener's hideAvatar opt-out", async () => {
     await addUser("demo-alex", youSelf, youCard, true, true);
     const sam = await addUser("demo-sam", nearYourCard, elsewhere, true, false);
     const alex = (await getRepo().getSubmissionByUser("demo-alex"))!;
@@ -317,21 +314,19 @@ describe("closest listeners & TwinFinder Plus (demo store)", () => {
     if (alexView.state !== "on") throw new Error("expected on");
     expect(alexView.people[0].avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-sam");
 
-    // When Alex picks free user Sam, Sam's Picked you card strips Alex's real avatar URL
-    // and only passes a server-blurred proxy URL.
+    // Sam sees Alex's avatar in Picked you without needing an entitlement.
     await pickClosest("demo-alex", sam.id);
     const samView = await getClosestView("demo-sam");
     if (samView.state !== "on") throw new Error("expected on");
     expect(samView.pickedMe[0].id).toBe(alex.id);
-    expect(samView.pickedMe[0].avatarUrl).toBeNull();
-    expect(samView.pickedMe[0].blurredAvatarUrl).toMatch(/^\/api\/avatar\/blur\?t=[A-Za-z0-9_-]+$/);
-    expect(JSON.stringify(samView)).not.toContain("googleusercontent.com");
+    expect(samView.pickedMe[0].avatarUrl).toBe("https://lh3.googleusercontent.com/a/demo-alex");
+    expect(JSON.stringify(samView)).toContain("googleusercontent.com");
 
-    // Turning on hideAvatar also removes the blurred preview for unpaid viewers.
+    // Turning on hideAvatar removes the avatar for every viewer.
     await setHideAvatar("demo-alex", true);
     const samAfterHide = await getClosestView("demo-sam");
     if (samAfterHide.state !== "on") throw new Error("expected on");
-    expect(samAfterHide.pickedMe[0].blurredAvatarUrl).toBeNull();
+    expect(samAfterHide.pickedMe[0].avatarUrl).toBeNull();
     await setHideAvatar("demo-alex", false);
 
     // Once Sam matches back, the revealed match includes Alex's avatar.

@@ -1,4 +1,3 @@
-import { PLUS_PLAN_NAME, PLUS_PRICE_USD } from "@/lib/constants";
 import { signLabel } from "@/lib/text";
 import type { Sign, TasteRarity, TwinCard } from "@/lib/types";
 
@@ -15,16 +14,12 @@ interface Props {
   card: TwinCard;
   self: { age: number; sign: Sign };
   rarity: TasteRarity;
-  unlocked: boolean;
-  checkoutHref?: string;
 }
 
 /**
  * Live Taste Rarity Analytics computed across all TwinFinder cards.
- * Free users see the real total + "looking for someone like you" hook, with
- * detailed artist/genre/song rarity blurred behind the Plus upgrade CTA.
  */
-export function TasteRarityCard({ card, self, rarity, unlocked, checkoutHref = "/api/checkout/polar" }: Props) {
+export function TasteRarityCard({ card, self, rarity }: Props) {
   const total = Math.max(1, rarity.totalCards);
   const rows: Array<{ label: string; value: string; count: number; badge: string }> = [];
 
@@ -76,13 +71,6 @@ export function TasteRarityCard({ card, self, rarity, unlocked, checkoutHref = "
           <h2 className="display text-lg text-white">Taste Rarity Analytics</h2>
           <p className="text-xs text-muted">Live across {rarity.totalCards.toLocaleString()} Wrapped cards</p>
         </div>
-        {unlocked ? (
-          <span className="rounded-full bg-lime/15 px-2.5 py-0.5 text-[11px] font-bold text-lime">PLUS UNLOCKED</span>
-        ) : (
-          <span className="rounded-full border border-lime/40 bg-lime/10 px-2.5 py-0.5 text-[11px] font-semibold text-lime">
-            {PLUS_PLAN_NAME}
-          </span>
-        )}
       </div>
 
       {/* Always-visible live social hook: how many cards describe someone with your age + sign */}
@@ -101,10 +89,9 @@ export function TasteRarityCard({ card, self, rarity, unlocked, checkoutHref = "
       </div>
 
       {rows.length > 0 && (
-        <div className="relative">
+        <div>
           <ul
-            className={`flex flex-col divide-y divide-line ${unlocked ? "" : "pointer-events-none select-none blur-sm opacity-70"}`}
-            aria-hidden={!unlocked}
+            className="flex flex-col divide-y divide-line"
           >
             {rows.map((r) => (
               <li key={r.label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
@@ -113,23 +100,15 @@ export function TasteRarityCard({ card, self, rarity, unlocked, checkoutHref = "
                   <span className="truncate font-semibold text-white">{r.value}</span>
                 </div>
                 <div className="flex shrink-0 flex-col items-end">
-                  <span className="text-xs font-bold text-lime">{unlocked ? r.badge : "Top 0.8%"}</span>
+                  <span className="text-xs font-bold text-lime">{r.badge}</span>
                   <span className="text-[11px] text-muted">
-                    {unlocked ? `${r.count.toLocaleString()} ${r.count === 1 ? "card" : "cards"}` : "••• cards"}
+                    {`${r.count.toLocaleString()} ${r.count === 1 ? "card" : "cards"}`}
                   </span>
                 </div>
               </li>
             ))}
           </ul>
 
-          {!unlocked && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-ink/45 p-4 text-center backdrop-blur-[2px]">
-              <p className="text-sm font-semibold text-white">See how rare your music profile really is</p>
-              <a href={checkoutHref} className="pill pill-lime min-h-10 px-5 text-sm font-extrabold">
-                Unlock {PLUS_PLAN_NAME} · {PLUS_PRICE_USD} →
-              </a>
-            </div>
-          )}
         </div>
       )}
     </section>

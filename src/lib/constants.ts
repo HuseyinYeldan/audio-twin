@@ -50,17 +50,11 @@ export const ADSENSE_CLIENT = "ca-pub-5450084882611529";
 /** The app's public inbox for feedback and sponsors: a dedicated address, not anyone's personal one. */
 export const CONTACT_EMAIL = "audiotwinsapp@gmail.com";
 
-/** Organization / operator name registered with our Merchant of Record (Polar.sh). */
+/** Organization / operator name. */
 export const OPERATOR_NAME = "Audio Twins";
 
-/** Optional one-time digital software upgrade. */
+/** Legacy label retained for existing supporter purchase records. */
 export const PLUS_PLAN_NAME = `${APP_NAME} Plus`;
-export const PLUS_PRICE_AMOUNT = "2.99";
-export const PLUS_PRICE_USD = `$${PLUS_PRICE_AMOUNT}`;
-
-/** Live Polar Checkout Link fallback (passes reference_id & customer_email without needing an org token). */
-export const POLAR_CHECKOUT_LINK =
-  process.env.POLAR_CHECKOUT_LINK ?? "https://buy.polar.sh/polar_cl_ysCuvJKVR9fiJsIfaZxJLrS3YZtNoJy0no8EE2wSaVQ";
 
 /** A mailto: link with the subject filled in, so messages are easy to sort. */
 export function contactMailto(subject: string): string {

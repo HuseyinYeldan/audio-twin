@@ -86,7 +86,7 @@ export interface Submission {
   closestOptIn: boolean;
   /** How many times they changed their own details in Settings. */
   selfChanges: number;
-  /** Set when the user has unlocked TwinFinder Plus (used for Supporter badge & limits). */
+  /** Set for accounts with a legacy Plus purchase (Supporter badge only). */
   plusUnlockedAt?: string | null;
   /** Google account profile photo URL shown on Closest listener cards (unless hidden). */
   avatarUrl?: string | null;

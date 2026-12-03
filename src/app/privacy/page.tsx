@@ -5,7 +5,7 @@ import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME, PLUS_PLAN_NAME }
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: `How ${APP_NAME} (operated by ${OPERATOR_NAME}) handles your data: what we keep, who can see it, payments via Polar.sh, and how to delete it.`,
+  description: `How ${APP_NAME} (operated by ${OPERATOR_NAME}) handles your data: what we keep, who can see it, and how to delete it.`,
   alternates: { canonical: "/privacy" },
   openGraph: { title: `Privacy Policy · ${APP_NAME}`, url: "/privacy" },
 };
@@ -23,8 +23,8 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Your account:</strong> the ID, email, and Google profile picture URL from Google sign-in, used to
-          keep your data yours, manage any {PLUS_PLAN_NAME} access, and optionally display your avatar on Closest
-          listener cards.
+          keep your data yours, retain any past {PLUS_PLAN_NAME} purchase record, and optionally display your avatar on
+          Closest listener cards.
         </li>
         <li>
           <strong>Your twin card:</strong> what Wrapped told you about your twin (location, age, star sign, listening
@@ -51,9 +51,8 @@ export default function PrivacyPage() {
           companion utility with no personal bios or in-app messaging. If you opt in to Closest listeners, you&rsquo;re
           listed only for other opted-in listeners aged 18 and over whose Wrapped card or music taste comes close to
           yours. They see your age, star sign, approximate distance to the place on their card, and your Google account
-          profile picture (blurred for free viewers, shown unblurred to {PLUS_PLAN_NAME} holders and mutual matches)
-          &mdash; never your city, full name, email, or contacts. You can hide your profile picture or turn off Closest
-          listeners at any time on the Closest page.
+          profile picture &mdash; never your city, full name, email, or contacts. You can hide your profile picture or
+          turn off Closest listeners at any time on the Closest page.
         </li>
         <li>
           Your chosen social handle and note are shown only to <strong>mutual matches</strong>: your audio twin (after a
@@ -65,13 +64,13 @@ export default function PrivacyPage() {
         <li>We never sell your personal data or share your card, contacts, or matches with Spotify or advertisers.</li>
       </ul>
 
-      <h2>Payments</h2>
+      <h2>Past purchases</h2>
       <p>
-        Optional purchases of <strong>{PLUS_PLAN_NAME}</strong> are processed by our Merchant of Record,{" "}
-        <strong>Polar.sh</strong> (Polar Software, Inc.). When you complete checkout, Polar collects your payment
-        details, billing country, and tax information directly to process the order and issue receipts. {APP_NAME}{" "}
-        never sees or stores your card number; we only receive confirmation of your order ID and payment status from
-        Polar so we can unlock your upgrade. See{" "}
+        All {APP_NAME} features are currently free, and checkout is unavailable. Any earlier purchases of{" "}
+        <strong>{PLUS_PLAN_NAME}</strong> were processed by our Merchant of Record, <strong>Polar.sh</strong> (Polar
+        Software, Inc.). Polar collected payment details, billing country, and tax information to process those orders
+        and issue receipts. {APP_NAME} never sees or stores card numbers; we retain order IDs and payment status for
+        accounting and support. See{" "}
         <a href="https://polar.sh/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-lime underline hover:text-white">
           Polar&rsquo;s Privacy Policy
         </a>{" "}

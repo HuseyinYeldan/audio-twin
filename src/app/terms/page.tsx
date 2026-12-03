@@ -7,7 +7,6 @@ import {
   contactMailto,
   OPERATOR_NAME,
   PLUS_PLAN_NAME,
-  PLUS_PRICE_USD,
 } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -53,25 +52,22 @@ export default function TermsPage() {
         <strong>Closest listeners</strong> (marked &ldquo;Not Twin&rdquo;) is an optional music-compatibility feature
         for people who want to see other opted-in listeners whose Wrapped cards or music taste come closest to theirs.
         Purely as a youth-safety precaution, this optional feature is limited to listeners aged 18 and over. Opted-in
-        Closest cards display your Google account profile picture (blurred for free viewers; hideable at any time on
+        Closest cards display your Google account profile picture (hideable at any time on
         the Closest page), age, star sign, and approximate distance. Social handles and full Wrapped music tastes are
         only shown when both listeners mutually choose to connect.
       </p>
 
-      <h2>Pricing, billing &amp; Merchant of Record</h2>
+      <h2>Pricing</h2>
       <p>
-        Core audio twin matching and 9:16 story cards are free. An optional one-time digital upgrade,{" "}
-        <strong>{PLUS_PLAN_NAME}</strong> ({PLUS_PRICE_USD} USD), unlocks closest-listener &amp; music-taste overlap
-        discovery, live taste rarity analytics, expanded compatibility limits, and a Supporter badge. Full details are
-        listed on our{" "}
+        All {APP_NAME} features are currently free, including closest-listener and music-taste overlap discovery, live
+        taste rarity analytics, and 9:16 story cards. There are no paid plans or subscriptions. See our{" "}
         <Link href="/pricing" className="text-lime underline hover:text-white">
           Pricing page
         </Link>
         .
       </p>
       <p>
-        Our order process is conducted by our Merchant of Record, <strong>Polar.sh</strong> (Polar Software, Inc.),
-        which handles payment processing, applicable VAT or sales tax, and receipts. Purchases are covered by our{" "}
+        Any earlier purchases of <strong>{PLUS_PLAN_NAME}</strong> remain subject to the{" "}
         <Link href="/refunds" className="text-lime underline hover:text-white">
           14-day Refund Policy
         </Link>

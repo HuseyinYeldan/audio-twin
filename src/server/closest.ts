@@ -11,30 +11,22 @@ import {
   isMusicOverlapCandidate,
   musicInCommon,
   musicOverlap,
-  PLUS_CLOSEST_LIST_SIZE,
-  PLUS_MAX_OPEN_PICKS,
+  CLOSEST_LIST_SIZE,
+  MAX_OPEN_PICKS,
   type CardMusic,
 } from "@/lib/closest";
-import { APP_NAME, PLUS_PLAN_NAME, PLUS_PRICE_USD } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 import { generateMatchCode } from "@/lib/matching";
 import type { ClosestMatch, Sign, Submission, TasteRarity, TwinCard } from "@/lib/types";
 import { getRepo } from "./repo";
-import { createBlurredAvatarUrl } from "./avatar";
 import { contactViews, type ContactView, type Result } from "./service";
 
 // "Closest listeners": when your exact audio twin hasn't signed up yet,
 // discover opted-in adult listeners whose details come closest to your card OR
 // who overlap with your Wrapped music taste. Clearly tagged "Not Twin".
 //
-// Monetization + two-sided fairness:
-// * Opting in is free so the candidate pool stays large.
-// * Free users see real match counts and redacted/blurred previews.
-// * Unlocking TwinFinder Plus ($2.99 one-time) unblurs up to 50 closest
-//   listeners + 50 music-taste overlap listeners, allows 25 active requests,
-//   unlocks Taste Rarity Analytics, 9:16 HD share cards, and a Supporter badge.
-// * Free Match-Back: when a Plus user picks a free user, the recipient can see
-//   them under "Picked you" and match back for free so Plus buyers get real
-//   replies and mutual matches. Existing active matches always stay unlocked.
+// Closest discovery, music overlap, rarity analytics, and 25 open requests are
+// available to everyone. Plus records are retained only for legacy supporter badges.
 
 /** The status page's way in. */
 export interface ClosestSummary {
@@ -47,7 +39,7 @@ export interface ClosestSummary {
   pickedMe: number;
 }
 
-/** Someone in my unlocked list, described only by how they fit my card. */
+/** Someone in my discovery list, described only by how they fit my card. */
 export interface ClosestPerson {
   /** Their submission id, which the pick buttons send. */
   id: string;
@@ -67,26 +59,13 @@ export interface ClosestPerson {
   signOk: boolean;
   /** I asked to match with them. */
   picked: boolean;
-  /** Whether this listener has unlocked TwinFinder Plus. */
+  /** Whether this listener has a legacy supporter badge. */
   isSupporter: boolean;
   /** Google profile picture URL (https only, null if hidden or unavailable). */
   avatarUrl: string | null;
-  /** Server-blurred same-origin preview URL used when the viewer hasn't unlocked Plus. */
-  blurredAvatarUrl?: string | null;
   /** Populated only on Music-Taste Overlap rows (only tags already on the viewer's own card). */
   musicScore?: number;
   musicTags?: string[];
-}
-
-/** Server-redacted teaser row for free users (never leaks id, raw avatarUrl, age, sign, or location). */
-export interface LockedClosestPreview {
-  closeness: number;
-  musicScore?: number;
-  sharedMusicCount: number;
-  isSupporter: boolean;
-  hasAvatar: boolean;
-  /** Server-blurred same-origin preview URL (`/api/avatar/blur?t=...`) when the listener has a visible Google photo. */
-  blurredAvatarUrl: string | null;
 }
 
 export interface ClosestMatchView {
@@ -113,15 +92,12 @@ export type ClosestView =
       myCard: TwinCard;
       mySelf: { age: number; sign: Sign };
       matches: ClosestMatchView[];
-      /** People who asked to match with me; I haven't answered. Free users can match back! */
+      /** People who asked to match with me; I haven't answered. */
       pickedMe: ClosestPerson[];
-      /** Unlocked for Plus: closest people to my card, then anyone else I've asked. Empty when free. */
+      /** Closest people to my card, then anyone else I've asked. */
       people: ClosestPerson[];
-      /** Unlocked for Plus: listeners sharing artists, top genre, or song. Empty when free. */
+      /** Listeners sharing artists, top genre, or song. */
       musicMatches: ClosestPerson[];
-      /** Redacted teaser cards shown behind blur for free users. */
-      lockedClosest: LockedClosestPreview[];
-      lockedMusic: LockedClosestPreview[];
       totalClosestCount: number;
       totalMusicOverlapCount: number;
       openPicks: number;
@@ -207,19 +183,17 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
   const closestSubs = candidates
     .filter((c) => !paired.has(c.id) && !incoming.includes(c.id) && isClosestCandidate(c.self, card))
     .map((c) => ({ sub: c, person: describe(c, card, outgoing.has(c.id)) }))
-    .sort((a, b) => b.person.closeness - a.person.closeness || Number(b.person.isSupporter) - Number(a.person.isSupporter))
-    .slice(0, PLUS_CLOSEST_LIST_SIZE);
+    .sort((a, b) => b.person.closeness - a.person.closeness)
+    .slice(0, CLOSEST_LIST_SIZE);
 
   const musicSubs = musicRaw
     .filter((c) => !paired.has(c.id) && !incoming.includes(c.id) && isMusicOverlapCandidate(c.self, card, c.twin))
     .map((c) => ({ sub: c, person: describe(c, card, outgoing.has(c.id), { includeMusicOverlap: true }) }))
     .sort(
       (a, b) =>
-        (b.person.musicScore ?? 0) - (a.person.musicScore ?? 0) ||
-        b.person.closeness - a.person.closeness ||
-        Number(b.person.isSupporter) - Number(a.person.isSupporter),
+        (b.person.musicScore ?? 0) - (a.person.musicScore ?? 0) || b.person.closeness - a.person.closeness,
     )
-    .slice(0, PLUS_CLOSEST_LIST_SIZE);
+    .slice(0, CLOSEST_LIST_SIZE);
 
   const listed = new Set([...closestSubs.map((x) => x.person.id), ...musicSubs.map((x) => x.person.id)]);
   const active = matches.filter((m) => m.status === "active");
@@ -249,13 +223,7 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
       const sub = listable(id);
       if (!sub) return [];
       const person = describe(sub, card, false, { me: mine });
-      // Never leak the real avatar URL in HTML before the viewer has unlocked Plus;
-      // pass an opaque server-blurred proxy URL instead.
-      return [
-        isPlus
-          ? person
-          : { ...person, avatarUrl: null, blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl) },
-      ];
+      return [person];
     })
     .sort((a, b) => b.closeness - a.closeness)
     .slice(0, 20);
@@ -280,27 +248,6 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
     }),
   );
 
-  const lockedClosest: LockedClosestPreview[] = isPlus
-    ? []
-    : closestSubs.slice(0, 6).map(({ sub, person }) => ({
-        closeness: person.closeness,
-        sharedMusicCount: musicOverlap(card, sub.twin).tags.length,
-        isSupporter: person.isSupporter,
-        hasAvatar: Boolean(person.avatarUrl),
-        blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl),
-      }));
-
-  const lockedMusic: LockedClosestPreview[] = isPlus
-    ? []
-    : musicSubs.slice(0, 6).map(({ person }) => ({
-        closeness: person.closeness,
-        musicScore: person.musicScore,
-        sharedMusicCount: person.musicTags?.length ?? 1,
-        isSupporter: person.isSupporter,
-        hasAvatar: Boolean(person.avatarUrl),
-        blurredAvatarUrl: createBlurredAvatarUrl(person.avatarUrl),
-      }));
-
   return {
     state: "on",
     isPlus,
@@ -309,14 +256,12 @@ export async function getClosestView(userId: string): Promise<ClosestView> {
     mySelf: { age: mine.self.age, sign: mine.self.sign },
     matches: matchViews,
     pickedMe,
-    people: isPlus ? [...closestSubs.map((x) => x.person), ...extraPicked] : [],
-    musicMatches: isPlus ? musicSubs.map((x) => x.person) : [],
-    lockedClosest,
-    lockedMusic,
+    people: [...closestSubs.map((x) => x.person), ...extraPicked],
+    musicMatches: musicSubs.map((x) => x.person),
     totalClosestCount: closestSubs.length,
     totalMusicOverlapCount: musicSubs.length,
     openPicks: outgoing.size,
-    maxPicks: isPlus ? PLUS_MAX_OPEN_PICKS : 0,
+    maxPicks: MAX_OPEN_PICKS,
     rarity,
   };
 }
@@ -357,7 +302,7 @@ export async function setHideAvatar(userId: string, hide: boolean): Promise<Resu
 /** "Match" on someone in my list. If they already picked me, anyone can match back for free. */
 export async function pickClosest(userId: string, targetId: string): Promise<Result & { matched?: boolean }> {
   const repo = getRepo();
-  const [mine, isPlus] = await Promise.all([repo.getSubmissionByUser(userId), repo.hasPlus(userId)]);
+  const mine = await repo.getSubmissionByUser(userId);
   if (!mine?.closestOptIn || !isAdult(mine)) return { ok: false, error: "Turn on closest listeners first." };
   const target = await repo.getSubmission(targetId);
   const gone = { ok: false as const, error: "This person isn't available any more." };
@@ -368,18 +313,15 @@ export async function pickClosest(userId: string, targetId: string): Promise<Res
   if (paired.has(target.id)) return gone;
   const theyPickedMe = picks.incoming.includes(target.id);
   if (!theyPickedMe) {
-    if (!isPlus) {
-      return { ok: false, error: `Unlock ${PLUS_PLAN_NAME} (${PLUS_PRICE_USD} one-time) to send match requests.` };
-    }
     const eligible =
       target.status === "searching" &&
       (isClosestCandidate(target.self, mine.twin) || isMusicOverlapCandidate(target.self, mine.twin, target.twin));
     if (!eligible) return gone;
     const open = picks.outgoing.filter((id) => id !== target.id && !paired.has(id)).length;
-    if (open >= PLUS_MAX_OPEN_PICKS) {
+    if (open >= MAX_OPEN_PICKS) {
       return {
         ok: false,
-        error: `You can have ${PLUS_MAX_OPEN_PICKS} requests open at once. Undo one to pick someone else.`,
+        error: `You can have ${MAX_OPEN_PICKS} requests open at once. Undo one to pick someone else.`,
       };
     }
   }

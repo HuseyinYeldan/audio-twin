@@ -4,9 +4,6 @@ import { TwinRings } from "@/components/TwinRings";
 import {
   APP_NAME,
   OPERATOR_NAME,
-  PLUS_PLAN_NAME,
-  PLUS_PRICE_AMOUNT,
-  PLUS_PRICE_USD,
   SITE_DESCRIPTION,
   SITE_URL,
 } from "@/lib/constants";
@@ -52,7 +49,7 @@ const FAQ = [
   },
   {
     q: "Is it free? Is it made by Spotify?",
-    a: `Finding your Wrapped audio twin is completely free. An optional one-time ${PLUS_PLAN_NAME} upgrade (${PLUS_PRICE_USD}) unlocks deeper music-taste rarity analytics, artist-overlap compatibility, and expanded limits. ${APP_NAME} is an independent music-taste utility operated by ${OPERATOR_NAME} and isn't affiliated with or endorsed by Spotify.`,
+    a: `Every ${APP_NAME} feature is free, with no paid plans or subscriptions. ${APP_NAME} is an independent music-taste utility operated by ${OPERATOR_NAME} and isn't affiliated with or endorsed by Spotify.`,
   },
 ];
 
@@ -67,10 +64,7 @@ const JSON_LD = {
       description: SITE_DESCRIPTION,
       applicationCategory: "MusicApplication",
       operatingSystem: "Any",
-      offers: [
-        { "@type": "Offer", name: `${APP_NAME} Free`, price: "0", priceCurrency: "USD" },
-        { "@type": "Offer", name: PLUS_PLAN_NAME, price: PLUS_PRICE_AMOUNT, priceCurrency: "USD" },
-      ],
+      offers: [{ "@type": "Offer", name: `${APP_NAME} Free`, price: "0", priceCurrency: "USD" }],
     },
     {
       "@type": "FAQPage",

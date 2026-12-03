@@ -9,16 +9,12 @@ import type { ListenTime, SelfDetails, TwinCard } from "./types";
 export const CLOSEST_MIN_AGE = 18;
 /** How far from the card's age someone may be and still be listed. */
 export const CLOSEST_AGE_RANGE = 3;
-/** How many people the standard list shows. */
-export const CLOSEST_LIST_SIZE = 10;
-/** How many people TwinFinder Plus shows per list. */
-export const PLUS_CLOSEST_LIST_SIZE = 50;
+/** Maximum number of listeners shown in each discovery list. */
+export const CLOSEST_LIST_SIZE = 50;
 /** Below this nobody is "close": a different sign, years apart and far away. */
 export const CLOSEST_MIN_SCORE = 20;
-/** Standard requests waiting for an answer. */
-export const MAX_OPEN_PICKS = 5;
-/** TwinFinder Plus requests waiting for an answer. */
-export const PLUS_MAX_OPEN_PICKS = 25;
+/** Maximum number of requests waiting for an answer. */
+export const MAX_OPEN_PICKS = 25;
 
 const WEIGHTS = { location: 35, age: 30, sign: 25, joined: 10 } as const;
 

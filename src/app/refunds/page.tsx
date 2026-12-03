@@ -5,7 +5,7 @@ import { APP_NAME, CONTACT_EMAIL, contactMailto, OPERATOR_NAME, PLUS_PLAN_NAME }
 
 export const metadata: Metadata = {
   title: "Refund Policy",
-  description: `How refunds work for ${PLUS_PLAN_NAME} orders processed by Polar.sh.`,
+  description: `How refunds work for earlier ${PLUS_PLAN_NAME} orders processed by Polar.sh.`,
   alternates: { canonical: "/refunds" },
   openGraph: { title: `Refund Policy · ${APP_NAME}`, url: "/refunds" },
 };
@@ -21,7 +21,7 @@ export default function RefundsPage() {
 
       <h2>14-day refund window</h2>
       <p>
-        All purchases of <strong>{PLUS_PLAN_NAME}</strong> (a one-time digital software upgrade; see{" "}
+        Earlier purchases of <strong>{PLUS_PLAN_NAME}</strong> (a one-time digital software upgrade no longer offered; see{" "}
         <Link href="/pricing" className="text-lime underline hover:text-white">
           Pricing
         </Link>
@@ -46,8 +46,8 @@ export default function RefundsPage() {
           issuer, funds typically appear within 5 to 10 business days.
         </li>
         <li>
-          Once a refund is issued, {PLUS_PLAN_NAME} features are removed from your account. Your free audio twin
-          search remains available unless you delete your data in Settings.
+          A refund removes the legacy {PLUS_PLAN_NAME} supporter badge from your account. All product features remain
+          free and available unless you delete your data in Settings.
         </li>
       </ul>
 

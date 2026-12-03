@@ -15,7 +15,7 @@ interface Props {
   maxPicks: number;
 }
 
-/** Tabbed discovery lists for TwinFinder Plus users: Card Closeness & Music-Taste Overlap. */
+/** Tabbed discovery lists: Card Closeness & Music-Taste Overlap. */
 export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }: Props) {
   const [tab, setTab] = useState<"closest" | "music">(
     closestPeople.length === 0 && musicPeople.length > 0 ? "music" : "closest",

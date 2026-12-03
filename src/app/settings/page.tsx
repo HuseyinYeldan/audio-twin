@@ -45,7 +45,7 @@ async function SettingsBody() {
         <span className="value">{user.label}</span>
         {isPlus && (
           <p className="text-xs text-lime">
-            {PLUS_PLAN_NAME} active · one-time pass unlocked on this account.
+            Past {PLUS_PLAN_NAME} purchase · legacy Supporter badge.
           </p>
         )}
         {isAdmin(user) && (
@@ -78,8 +78,8 @@ async function SettingsBody() {
         </p>
         {isPlus && (
           <p className="rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-warn">
-            Heads up: deleting your account permanently removes your {PLUS_PLAN_NAME} pass as well. If you only need to
-            fix a card typo while keeping Plus,{" "}
+            Deleting your account also removes the legacy {PLUS_PLAN_NAME} purchase record and Supporter badge. If you
+            need to keep the badge while fixing a card typo,{" "}
             <a href={contactMailto(`${PLUS_PLAN_NAME} card reset`)} className="underline hover:text-white">
               email us first
             </a>

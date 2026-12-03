@@ -34,7 +34,7 @@ export function UnlockPoller() {
   return (
     <div className="card flex flex-col gap-3 border-lime/50 bg-lime/10 p-4 text-sm text-white">
       <div>
-        <p className="font-semibold text-lime">⚡ Payment received — unlocking TwinFinder Plus…</p>
+        <p className="font-semibold text-lime">⚡ Payment received — syncing your Supporter badge…</p>
         <p className="mt-1 text-white/80">
           {delayed
             ? "Still waiting on Polar's confirmation webhook. Tap below to check again, or email us if it doesn't unlock within a minute."

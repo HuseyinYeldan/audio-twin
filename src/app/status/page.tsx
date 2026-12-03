@@ -160,30 +160,6 @@ async function Status() {
   );
 }
 
-/** Stacked frosted avatar silhouettes peeking inside the flashy Closest card. */
-function PeekAvatars() {
-  const grads = [
-    "from-lime/80 via-moss/80 to-cyan/70",
-    "from-coral/80 via-lilac/70 to-pink/70",
-    "from-cyan/80 via-lilac/75 to-lime/70",
-  ];
-  return (
-    <div className="flex -space-x-2.5" aria-hidden="true">
-      {grads.map((grad, i) => (
-        <span
-          key={i}
-          className={`relative grid size-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br ${grad} ring-2 ring-[#0e2416]`}
-        >
-          <svg viewBox="0 0 36 36" className="size-9 scale-110 text-ink/55 blur-[2.5px]" fill="currentColor">
-            <circle cx="18" cy="13.5" r="6" />
-            <path d="M6 34c1.2-6.8 5.6-10.5 12-10.5S28.8 27.2 30 34H6z" />
-          </svg>
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /** Flashy animated green film-grain card leading straight into /closest. */
 function ClosestEntry({ closest }: { closest: ClosestSummary }) {
   if (!closest.allowed) return null;
@@ -208,7 +184,6 @@ function ClosestEntry({ closest }: { closest: ClosestSummary }) {
             <NotTwinTag />
             {closest.isPlus && <SupporterBadge />}
           </div>
-          <PeekAvatars />
         </div>
 
         <div className="flex flex-col gap-1">
@@ -225,9 +200,7 @@ function ClosestEntry({ closest }: { closest: ClosestSummary }) {
         <span className="pill pill-lime min-h-11 w-full text-sm font-extrabold">
           {closest.pickedMe > 0
             ? `See who picked you (${closest.pickedMe})`
-            : closest.isPlus
-              ? "Browse closest & music overlap"
-              : "See who comes closest to your card"}
+            : "Browse closest & music overlap"}
           <span aria-hidden className="transition-transform group-hover:translate-x-1">
             →
           </span>
@@ -249,7 +222,6 @@ function ClosestEntry({ closest }: { closest: ClosestSummary }) {
           </span>
           <NotTwinTag />
         </div>
-        <PeekAvatars />
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -267,8 +239,8 @@ function ClosestEntry({ closest }: { closest: ClosestSummary }) {
       </form>
 
       <p className="text-xs text-white/65">
-        Free to turn on. Others see your Google avatar (blurred until unlocked; hideable anytime), age, star sign and
-        rough distance. Never your city or contacts.
+        Free to turn on. Others see your Google avatar (hideable anytime), age, star sign and rough distance. Never
+        your city or contacts.
       </p>
     </div>
   );
