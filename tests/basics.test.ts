@@ -91,6 +91,32 @@ describe("cities", () => {
     expect(searchCities("Los Angeles, CA")[0]).toMatchObject({ name: "Los Angeles", region: "CA" });
   });
 
+  it("reads Canadian provinces and Australian states", () => {
+    expect(searchCities("London, ON")[0]).toMatchObject({ name: "London", country: "CA", region: "ON" });
+    expect(searchCities("Perth, WA")[0]).toMatchObject({ name: "Perth", country: "AU", region: "WA" });
+    expect(searchCities("Perth, WA, Australia")[0]).toMatchObject({ name: "Perth", country: "AU" });
+    expect(searchCities("Vancouver, BC")[0]).toMatchObject({ name: "Vancouver", country: "CA" });
+    expect(searchCities("St. John's, NL")[0]).toMatchObject({ name: "St. John's", country: "CA" });
+    expect(searchCities("Sydney, NSW")[0]).toMatchObject({ name: "Sydney", country: "AU", region: "NSW" });
+  });
+
+  it("still finds the place when the region after it isn't one we know", () => {
+    // NL is the Netherlands to us; here it's Nuevo León.
+    expect(searchCities("Monterrey, NL")[0]).toMatchObject({ name: "Monterrey", country: "MX" });
+    // But no loose spelling elsewhere for a place we don't have.
+    expect(searchCities("Raphine, VA")).toEqual([]);
+  });
+
+  it("understands short forms, abbreviations and metro areas", () => {
+    expect(searchCities("NYC")[0]).toMatchObject({ name: "New York City" });
+    expect(searchCities("LA")[0]).toMatchObject({ name: "Los Angeles", region: "CA" });
+    expect(searchCities("Mt. Pleasant, SC")[0]).toMatchObject({ name: "Mount Pleasant", region: "SC" });
+    expect(searchCities("Dallas-Fort Worth").map((c) => c.name)).toEqual(["Dallas", "Fort Worth"]);
+    // "Frankfurt" mostly means Frankfurt am Main, not Frankfurt (Oder).
+    expect(searchCities("Frankfurt")[0]).toMatchObject({ name: "Frankfurt am Main" });
+    expect(searchCities("Frankfurt, Germany")[0]).toMatchObject({ name: "Frankfurt am Main" });
+  });
+
   it("offers a state's towns when someone types the state", () => {
     const delaware = searchCities("Delaware");
     const towns = delaware.filter((c) => c.region === "DE").map((c) => c.name);

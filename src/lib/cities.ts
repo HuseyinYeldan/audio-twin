@@ -8,7 +8,7 @@ import { gunzipSync } from "node:zlib";
 import { countryCodeFromName, countryCodesFor, countryName } from "./country";
 import { editDistance, normalizeText } from "./text";
 import type { City } from "./types";
-import { usStateCode, usStateFromName } from "./usStates";
+import { regionFromFullName, regionLabel, regionsNamed, type Region } from "./regions";
 
 export { countryName };
 
@@ -23,15 +23,18 @@ interface IndexedCity {
   /** variants[0..ownNames) are the city's own names; the rest are other languages'. */
   ownNames: number;
   country: string;
+  /** What people call the region ("DE", "ON"), when it means anything to them. */
   region: string | undefined;
+  /** GeoNames' own region code: "DE" in the US, "08" for Ontario. */
+  regionCode: string;
+  /**
+   * The name says which one it is, "Frankfurt (Oder)" or "Zürich (Kreis 11)":
+   * typing just "Frankfurt" means the other one as often as not.
+   */
+  qualified: boolean;
   population: number;
   lat: number;
   lng: number;
-}
-
-/** GeoNames region codes are letters in some countries (US "OH", GB "ENG") and numbers in most. Only letters mean anything to people. */
-function readableRegion(code: string): string | undefined {
-  return /^[A-Z]{2,3}$/.test(code) ? code : undefined;
 }
 
 /**
@@ -90,7 +93,9 @@ function load(): IndexedCity[] {
       variants: [...own, ...others],
       ownNames: own.length,
       country,
-      region: readableRegion(region),
+      region: regionLabel(country, region),
+      regionCode: region,
+      qualified: /\(.+\)/.test(name),
       population: Number(population),
       lat: Number(lat),
       lng: Number(lng),
@@ -141,7 +146,11 @@ function tierOf(city: IndexedCity, name: string): Tier | null {
   city.variants.forEach((variant, i) => {
     if (best === "exact") return;
     const own = i < city.ownNames;
-    const tier: Tier | null = variant === name
+    // "Frankfurt" is only part of "Frankfurt (Oder)": it fits like a first word.
+    const partOfName = own && city.qualified && variant === name && normalizeText(city.name) !== name;
+    const tier: Tier | null = partOfName
+      ? "word"
+      : variant === name
       ? own ? "exact" : "aliasExact"
       : variant.startsWith(`${name} `)
       ? own ? "word" : "aliasWord"
@@ -159,14 +168,16 @@ function tierOf(city: IndexedCity, name: string): Tier | null {
 type Area = (city: IndexedCity) => boolean;
 
 /**
- * Places in `countries`, or in `states` of the US. When states are named, the
- * rest of the US is left out: "Dover, DE, US" is Dover, Delaware. Both at once
- * cover "DE" (Delaware or Germany) and "Georgia" (the state or the country).
+ * Places in `countries`, or in `regions`. A country with a region named keeps
+ * only that region: "Dover, DE, US" is Dover, Delaware. Both at once cover
+ * "DE" (Delaware or Germany) and "Georgia" (the state or the country).
  */
-function areaOf(countries: string[], states: string[] = []): Area | null {
-  if (countries.length === 0 && states.length === 0) return null;
-  return (city) =>
-    city.country === "US" && states.length > 0 ? states.includes(city.region ?? "") : countries.includes(city.country);
+function areaOf(countries: string[], regions: Region[] = []): Area | null {
+  if (countries.length === 0 && regions.length === 0) return null;
+  return (city) => {
+    const own = regions.filter((r) => r.country === city.country);
+    return own.length > 0 ? own.some((r) => r.code === city.regionCode) : countries.includes(city.country);
+  };
 }
 
 /**
@@ -246,31 +257,62 @@ function closeSpellings(cities: IndexedCity[], name: string, area: Area | null) 
 }
 
 /**
- * What follows the city's name: "Belgium", "DE", "Delaware" or "Delaware,
- * United States". The country is the last part; any part may be a US state.
+ * What follows the city's name: "Belgium", "DE", "Delaware", "ON" or
+ * "Delaware, United States". The country is the last part; any part may be a
+ * state or province.
  */
 function areaFor(rest: string[]): Area | null {
   const parts = rest.map((part) => part.trim()).filter((part) => normalizeText(part));
   if (parts.length === 0) return null;
-  const states = [...new Set(parts.map(usStateCode).filter((code): code is string => code !== null))];
+  const regions = [...new Set(parts.flatMap(regionsNamed))];
   const { codes, sure } = countryCodesFor(parts[parts.length - 1]);
   // "Delaware" must not count as a guess at some country's name.
-  return areaOf(sure || states.length === 0 ? codes : [], states);
+  const countries = sure || regions.length === 0 ? codes : [];
+  // "Perth, WA, Australia": the country says which WA.
+  const inCountry = regions.filter((r) => countries.includes(r.country));
+  return areaOf(countries, inCountry.length > 0 ? inCountry : regions);
+}
+
+/** Short names people use that no place is called. */
+const NICKNAMES: Record<string, string> = {
+  nyc: "New York City, US",
+  la: "Los Angeles, CA",
+  sf: "San Francisco, CA",
+  philly: "Philadelphia, PA",
+  vegas: "Las Vegas, NV",
+  nola: "New Orleans, Louisiana",
+  dc: "Washington, DC",
+  kl: "Kuala Lumpur, Malaysia",
+  hcmc: "Ho Chi Minh City, Vietnam",
+  calcutta: "Kolkata, India",
+};
+
+/** "Mt. Pleasant" -> "mount pleasant", "Ft Myers" -> "fort myers", "Saint Paul" <-> "St Paul". */
+function spelledOut(name: string): string[] {
+  const swaps: Array<[RegExp, string]> = [
+    [/^mt /, "mount "],
+    [/^mount /, "mt "],
+    [/^ft /, "fort "],
+    [/^st /, "saint "],
+    [/^saint /, "st "],
+    [/^ste /, "sainte "],
+    [/^pt /, "port "],
+  ];
+  return swaps.filter(([from]) => from.test(name)).map(([from, to]) => name.replace(from, to));
 }
 
 /**
- * Autocomplete. Accepts "Bru", "Brussels", "Brussels, Belgium" or "Dover, DE",
- * with the country in any language. Exact name matches first, then prefix
- * matches, each by population. A US state on its own ("Delaware") also offers
- * its biggest places.
+ * Autocomplete. Accepts "Bru", "Brussels", "Brussels, Belgium", "Dover, DE" or
+ * "London, ON", with the country in any language. Exact name matches first,
+ * then prefix matches, each by population. A state or province on its own
+ * ("Delaware") also offers its biggest places.
  */
 export function searchCities(query: string, limit = 8): City[] {
   const [rawName, ...rest] = query.split(",");
   const name = normalizeText(rawName ?? "");
   if (name.length < 2) return [];
-  const area = areaFor(rest);
-  const found = search(name, area, limit);
-  const seen = new Set(found.map((c) => c.id));
+  const found: IndexedCity[] = [];
+  const seen = new Set<number>();
   const add = (cities: IndexedCity[]) => {
     for (const city of cities) {
       if (seen.has(city.id)) continue;
@@ -278,17 +320,34 @@ export function searchCities(query: string, limit = 8): City[] {
       found.push(city);
     }
   };
-  // Typed "Marikina City" for a place GeoNames calls plain "Marikina".
-  const plain = withoutCityWord(name);
-  if (plain && found.length < limit) add(search(plain, area, limit));
-  // Typed the state, not a town in it ("Delaware", "Delaware, US"). Not for
+
+  const nickname = rest.length === 0 ? NICKNAMES[name] : undefined;
+  if (nickname) add(searchCities(nickname, 1).map((c) => byId!.get(c.id)!));
+
+  let area = areaFor(rest);
+  const names = [name, withoutCityWord(name), ...spelledOut(name)].filter((n): n is string => !!n);
+  for (const n of names) if (found.length < limit) add(search(n, area, limit));
+  // A region or country we don't know ("Monterrey, NL" isn't the Netherlands), or
+  // the wrong one: a place with exactly that name anywhere beats none. Not a
+  // loose spelling, though: "Raphine, VA" must not turn into a village in Turkey.
+  if (found.length === 0 && area) {
+    area = null;
+    for (const n of names) add(search(n, null, limit, true));
+  }
+  // "Dallas-Fort Worth", "Kitchener-Waterloo": each city of the metro area.
+  if (found.length === 0) {
+    const pieces = (rawName ?? "").split(/\s*[-–/&]\s*|\s+and\s+/i).map(normalizeText).filter((p) => p.length >= 3);
+    if (pieces.length > 1) for (const piece of pieces) add(search(piece, area, 1));
+  }
+
+  // Typed the state, not a town in it ("Delaware", "Ontario, Canada"). Not for
   // "Georgia", which is a country too.
-  const inUs = rest.length === 0 || countryCodeFromName(rest[rest.length - 1]) === "US";
-  const state = inUs && !countryCodeFromName(name) ? usStateFromName(name) : null;
-  if (state) {
+  const region = regionFromFullName(name);
+  const inRegionCountry = rest.length === 0 || countryCodeFromName(rest[rest.length - 1]) === region?.country;
+  if (region && inRegionCountry && !countryCodeFromName(name)) {
     // Up to two places named after the state (Delaware, Ohio) first, then the state's biggest.
     for (const city of found.splice(2)) seen.delete(city.id);
-    add(load().filter((c) => c.country === "US" && c.region === state).slice(0, limit));
+    add(load().filter((c) => c.country === region.country && c.regionCode === region.code).slice(0, limit));
   }
   return found.slice(0, limit).map(toCity);
 }

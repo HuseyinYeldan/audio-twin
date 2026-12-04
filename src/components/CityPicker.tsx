@@ -36,6 +36,8 @@ export function CityPicker({
 }: Props) {
   const [query, setQuery] = useState(value ? cityLabel(value) : initialQuery);
   const [results, setResults] = useState<City[]>([]);
+  /** The text the current results are for, so "nothing found" never shows for an older search. */
+  const [searched, setSearched] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -61,6 +63,7 @@ export function CityPicker({
       fetchCities(query, controller.signal)
         .then((cities) => {
           setResults(cities);
+          setSearched(query);
           setActive(0);
         })
         .catch(() => {});
@@ -113,6 +116,12 @@ export function CityPicker({
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lime" aria-hidden>
           ✓
         </span>
+      )}
+      {open && !value && results.length === 0 && searched === query && query.trim().length >= 2 && (
+        <p role="status" className="card absolute z-30 mt-2 w-full p-3 text-sm text-white/85">
+          We don&rsquo;t know a place by that name. Pick the nearest town instead: matching goes by distance, so a town
+          close by counts as the same place.
+        </p>
       )}
       {open && results.length > 0 && !value && (
         <ul id={listId} role="listbox" className="card absolute z-30 mt-2 max-h-64 w-full overflow-auto p-1.5">
