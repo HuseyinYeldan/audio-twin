@@ -5,9 +5,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { countryCodesFor, countryName } from "./country";
+import { countryCodeFromName, countryCodesFor, countryName } from "./country";
 import { editDistance, normalizeText } from "./text";
 import type { City } from "./types";
+import { usStateCode, usStateFromName } from "./usStates";
 
 export { countryName };
 
@@ -154,11 +155,25 @@ function tierOf(city: IndexedCity, name: string): Tier | null {
   return best;
 }
 
+/** Where a search looks: true for the places it may offer. */
+type Area = (city: IndexedCity) => boolean;
+
 /**
- * Cities called `name`, biggest first, optionally only in `countries`. Ranks
+ * Places in `countries`, or in `states` of the US. When states are named, the
+ * rest of the US is left out: "Dover, DE, US" is Dover, Delaware. Both at once
+ * cover "DE" (Delaware or Germany) and "Georgia" (the state or the country).
+ */
+function areaOf(countries: string[], states: string[] = []): Area | null {
+  if (countries.length === 0 && states.length === 0) return null;
+  return (city) =>
+    city.country === "US" && states.length > 0 ? states.includes(city.region ?? "") : countries.includes(city.country);
+}
+
+/**
+ * Cities called `name`, biggest first, optionally only in `area`. Ranks
  * exact names, then whole-word starts and close spellings, then the rest.
  */
-function search(name: string, countries: string[] | null, limit: number, exactOnly = false): IndexedCity[] {
+function search(name: string, area: Area | null, limit: number, exactOnly = false): IndexedCity[] {
   const cities = load();
   const tiers: Record<Tier, IndexedCity[]> = {
     exact: [], aliasExact: [], word: [], prefix: [], aliasWord: [], aliasPrefix: [], inner: [],
@@ -166,7 +181,7 @@ function search(name: string, countries: string[] | null, limit: number, exactOn
   const fits: Array<{ city: IndexedCity; tier: Tier }> = [];
   // Biggest first, so stopping at `limit` exact names keeps the biggest ones.
   for (const city of cities) {
-    if (countries && !countries.includes(city.country)) continue;
+    if (area && !area(city)) continue;
     const tier = tierOf(city, name);
     if (!tier) continue;
     tiers[tier].push(city);
@@ -177,7 +192,7 @@ function search(name: string, countries: string[] | null, limit: number, exactOn
   const exact = [...tiers.exact, ...tiers.aliasExact].sort(bySize);
   if (exactOnly) return exact.slice(0, limit);
 
-  if (!countries) {
+  if (!area) {
     if (fits.length > 0) {
       const score = (f: { city: IndexedCity; tier: Tier }) => f.city.population * (TIER_WEIGHT[f.tier] ?? 0);
       const lead = fits.filter((f) => TIER_WEIGHT[f.tier]).sort((a, b) => score(b) - score(a));
@@ -199,7 +214,7 @@ function search(name: string, countries: string[] | null, limit: number, exactOn
   // or "Lucerne" for Luzern, "Milano" for Milan), or OCR misread a letter. A
   // one-letter slip ranks with whole-word starts, by size, so "Milano" finds
   // Milan before "Milano Marittima" and "New York" finds New York City, not New Dorp.
-  const close = closeSpellings(cities, name, countries);
+  const close = closeSpellings(cities, name, area);
   const near = [...close.filter((c) => c.distance <= 1).map((c) => c.city), ...tiers.word, ...tiers.aliasWord].sort(
     (a, b) => b.population - a.population,
   );
@@ -218,12 +233,12 @@ function search(name: string, countries: string[] | null, limit: number, exactOn
  * Anywhere (`countries` null) only allows one slip, and only in longer names:
  * the whole world has a lot of near-namesakes.
  */
-function closeSpellings(cities: IndexedCity[], name: string, countries: string[] | null) {
-  const max = countries ? (name.length >= 7 ? 2 : name.length >= 4 ? 1 : 0) : name.length >= 5 ? 1 : 0;
+function closeSpellings(cities: IndexedCity[], name: string, area: Area | null) {
+  const max = area ? (name.length >= 7 ? 2 : name.length >= 4 ? 1 : 0) : name.length >= 5 ? 1 : 0;
   if (max === 0) return [];
   const close: Array<{ city: IndexedCity; distance: number }> = [];
   for (const city of cities) {
-    if (countries && !countries.includes(city.country)) continue;
+    if (area && !area(city)) continue;
     const distance = Math.min(...city.variants.map((v) => editDistance(name, v, max)));
     if (distance <= max) close.push({ city, distance });
   }
@@ -231,23 +246,49 @@ function closeSpellings(cities: IndexedCity[], name: string, countries: string[]
 }
 
 /**
- * Autocomplete. Accepts "Bru", "Brussels" or "Brussels, Belgium", with the
- * country in any language. Exact name matches first, then prefix matches,
- * each by population.
+ * What follows the city's name: "Belgium", "DE", "Delaware" or "Delaware,
+ * United States". The country is the last part; any part may be a US state.
+ */
+function areaFor(rest: string[]): Area | null {
+  const parts = rest.map((part) => part.trim()).filter((part) => normalizeText(part));
+  if (parts.length === 0) return null;
+  const states = [...new Set(parts.map(usStateCode).filter((code): code is string => code !== null))];
+  const { codes, sure } = countryCodesFor(parts[parts.length - 1]);
+  // "Delaware" must not count as a guess at some country's name.
+  return areaOf(sure || states.length === 0 ? codes : [], states);
+}
+
+/**
+ * Autocomplete. Accepts "Bru", "Brussels", "Brussels, Belgium" or "Dover, DE",
+ * with the country in any language. Exact name matches first, then prefix
+ * matches, each by population. A US state on its own ("Delaware") also offers
+ * its biggest places.
  */
 export function searchCities(query: string, limit = 8): City[] {
   const [rawName, ...rest] = query.split(",");
   const name = normalizeText(rawName ?? "");
   if (name.length < 2) return [];
-  const countryText = rest.join(" ").trim();
-  const { codes } = countryText ? countryCodesFor(countryText) : { codes: [] };
-  const countries = codes.length > 0 ? codes : null;
-  const found = search(name, countries, limit);
+  const area = areaFor(rest);
+  const found = search(name, area, limit);
+  const seen = new Set(found.map((c) => c.id));
+  const add = (cities: IndexedCity[]) => {
+    for (const city of cities) {
+      if (seen.has(city.id)) continue;
+      seen.add(city.id);
+      found.push(city);
+    }
+  };
   // Typed "Marikina City" for a place GeoNames calls plain "Marikina".
   const plain = withoutCityWord(name);
-  if (plain && found.length < limit) {
-    const seen = new Set(found.map((c) => c.id));
-    found.push(...search(plain, countries, limit).filter((c) => !seen.has(c.id)));
+  if (plain && found.length < limit) add(search(plain, area, limit));
+  // Typed the state, not a town in it ("Delaware", "Delaware, US"). Not for
+  // "Georgia", which is a country too.
+  const inUs = rest.length === 0 || countryCodeFromName(rest[rest.length - 1]) === "US";
+  const state = inUs && !countryCodeFromName(name) ? usStateFromName(name) : null;
+  if (state) {
+    // Up to two places named after the state (Delaware, Ohio) first, then the state's biggest.
+    for (const city of found.splice(2)) seen.delete(city.id);
+    add(load().filter((c) => c.country === "US" && c.region === state).slice(0, limit));
   }
   return found.slice(0, limit).map(toCity);
 }
@@ -273,7 +314,8 @@ export function resolveCity(locationText: string): City | null {
   }
 
   const { codes, sure } = countryCodesFor(parts[parts.length - 1]);
-  if (codes.length > 0) {
+  const area = areaOf(codes);
+  if (area) {
     const before = parts.slice(0, -1);
     const names = [before.join(" "), before[0], before.slice(1).join(" ")].flatMap((n) =>
       // "Ormoc City" is "Ormoc" in GeoNames.
@@ -281,14 +323,14 @@ export function resolveCity(locationText: string): City | null {
     );
     const tries = [...new Set(names)].filter((n) => n.length >= 2);
     for (const name of tries) {
-      const [best] = search(name, codes, 1, true);
+      const [best] = search(name, area, 1, true);
       if (best) return toCity(best);
     }
     // A guessed country plus a loose spelling is too much guessing ("Cayenne, Frans"
     // must not become Mayenne, France), so only a country we're sure of allows it.
     if (sure) {
       for (const name of tries) {
-        const [best] = search(name, codes, 1);
+        const [best] = search(name, area, 1);
         if (best) return toCity(best);
       }
     }

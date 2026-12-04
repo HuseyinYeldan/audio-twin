@@ -79,6 +79,25 @@ describe("cities", () => {
     expect(searchCities("Berlin")[0].region).toBeUndefined();
   });
 
+  it("reads a US state after the city, by name or two letters", () => {
+    for (const query of ["Dover, DE", "Dover, Delaware", "Dover, DE, US", "Dover, Delaware, United States"]) {
+      expect(searchCities(query)[0]).toMatchObject({ name: "Dover", region: "DE", country: "US" });
+    }
+    expect(searchCities("Lewes, DE")[0]).toMatchObject({ name: "Lewes", region: "DE" });
+    expect(searchCities("Wilmington, Delaware")[0]).toMatchObject({ name: "Wilmington", region: "DE" });
+    // Two letters that are a country too still find that country's cities.
+    expect(searchCities("Berlin, DE")[0]).toMatchObject({ name: "Berlin", country: "DE" });
+    expect(searchCities("Toronto, CA")[0]).toMatchObject({ name: "Toronto", country: "CA" });
+    expect(searchCities("Los Angeles, CA")[0]).toMatchObject({ name: "Los Angeles", region: "CA" });
+  });
+
+  it("offers a state's towns when someone types the state", () => {
+    const delaware = searchCities("Delaware");
+    const towns = delaware.filter((c) => c.region === "DE").map((c) => c.name);
+    expect(towns).toEqual(expect.arrayContaining(["Wilmington", "Dover", "Newark"]));
+    expect(searchCities("Delaware, US").filter((c) => c.region === "DE").length).toBeGreaterThan(3);
+  });
+
   it("finds a city with or without its \"City\"", () => {
     // GeoNames calls it "Marikina City"; older data didn't have it at all.
     for (const query of ["Marikina City", "Marikina", "Marikina City, Philippines"]) {
