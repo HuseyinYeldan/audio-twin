@@ -104,7 +104,20 @@ describe("cities", () => {
     // NL is the Netherlands to us; here it's Nuevo León.
     expect(searchCities("Monterrey, NL")[0]).toMatchObject({ name: "Monterrey", country: "MX" });
     // But no loose spelling elsewhere for a place we don't have.
-    expect(searchCities("Raphine, VA")).toEqual([]);
+    expect(searchCities("Qwxtown, VA")).toEqual([]);
+  });
+
+  it("knows small US places, and tells same-named ones apart", () => {
+    for (const query of ["Raphine", "Raphine, VA", "Raphine, Virginia"]) {
+      expect(searchCities(query)[0]).toMatchObject({ name: "Raphine", region: "VA", country: "US" });
+    }
+    expect(resolveCity("Raphine, United States")).toMatchObject({ name: "Raphine", region: "VA" });
+    // Tiny places never push the big ones down.
+    expect(searchCities("Paris")[0]).toMatchObject({ name: "Paris", country: "FR" });
+    const greenvilles = searchCities("Greenville, VA");
+    expect(greenvilles.length).toBe(2);
+    expect(greenvilles.every((c) => c.near)).toBe(true);
+    expect(greenvilles[0].near).not.toBe(greenvilles[1].near);
   });
 
   it("understands short forms, abbreviations and metro areas", () => {

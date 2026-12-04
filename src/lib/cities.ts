@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { countryCodeFromName, countryCodesFor, countryName } from "./country";
+import { distanceKm } from "./geo";
 import { editDistance, normalizeText } from "./text";
 import type { City } from "./types";
 import { regionFromFullName, regionLabel, regionsNamed, type Region } from "./regions";
@@ -349,7 +350,36 @@ export function searchCities(query: string, limit = 8): City[] {
     for (const city of found.splice(2)) seen.delete(city.id);
     add(load().filter((c) => c.country === region.country && c.regionCode === region.code).slice(0, limit));
   }
-  return found.slice(0, limit).map(toCity);
+  return withNearbyTown(found.slice(0, limit).map(toCity));
+}
+
+/** Places big enough that people know them, for "near Staunton". */
+let landmarks: IndexedCity[] | null = null;
+
+/**
+ * Two "Greenville, VA" in one list look the same, though they're 200 km apart
+ * (small US places often share a name). Each gets the nearest bigger town.
+ */
+function withNearbyTown(cities: City[]): City[] {
+  const label = (c: City) => `${c.country} ${c.region ?? ""} ${c.name}`;
+  const counts = new Map<string, number>();
+  for (const c of cities) counts.set(label(c), (counts.get(label(c)) ?? 0) + 1);
+  if (![...counts.values()].some((n) => n > 1)) return cities;
+  landmarks ??= load().filter((c) => c.population >= 10000);
+  return cities.map((city) => {
+    if ((counts.get(label(city)) ?? 0) < 2) return city;
+    let best: IndexedCity | null = null;
+    let bestKm = Infinity;
+    for (const town of landmarks!) {
+      if (town.country !== city.country || town.id === city.id) continue;
+      const km = distanceKm(city, town);
+      if (km < bestKm) {
+        best = town;
+        bestKm = km;
+      }
+    }
+    return best && best.name !== city.name ? { ...city, near: best.name } : city;
+  });
 }
 
 /**

@@ -140,6 +140,7 @@ export function CityPicker({
               <span className="text-muted">
                 , {city.region ? `${city.region}, ` : ""}
                 {city.countryName}
+                {city.near ? ` · near ${city.near}` : ""}
               </span>
             </li>
           ))}

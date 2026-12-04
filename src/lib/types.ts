@@ -36,6 +36,8 @@ export interface City {
   region?: string;
   lat: number;
   lng: number;
+  /** In search results only: a bigger town nearby, when another result has the same name and region. */
+  near?: string;
 }
 
 /** What a user tells us about themselves. */

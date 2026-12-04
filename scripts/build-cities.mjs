@@ -6,7 +6,11 @@
 // language. Re-run now and then: GeoNames adds and fixes places all the time
 // (an older snapshot had no Marikina, a city of 470,000).
 //   1. Download https://download.geonames.org/export/dump/cities500.zip and unzip it.
-//   2. node scripts/build-cities.mjs path/to/cities500.txt
+//   2. Download https://download.geonames.org/export/dump/US.zip and unzip it.
+//   3. node scripts/build-cities.mjs path/to/cities500.txt path/to/US.txt
+//
+// A country file (US.txt) adds that country's smaller places, under 500 people
+// or with no count at all: people in Raphine, Virginia should find Raphine.
 //
 // One line per place, biggest first:
 //   id  name  asciiName  country  region  population  lat  lng  alias|alias|…
@@ -16,8 +20,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const source = process.argv[2];
+const countryFiles = process.argv.slice(3);
 if (!source) {
-  console.error("Usage: node scripts/build-cities.mjs path/to/cities500.txt");
+  console.error("Usage: node scripts/build-cities.mjs path/to/cities500.txt [path/to/US.txt …]");
   process.exit(1);
 }
 
@@ -40,21 +45,52 @@ const GONE = new Set(["PPLH", "PPLQ", "PPLW", "PPLCH"]);
 // lowercase, so a name must start with a capital.
 const LATIN = /^[\p{Script=Latin}' .-]+$/u;
 
+const toPlace = (f) => ({
+  id: Number(f[0]),
+  name: f[1],
+  ascii: f[2],
+  alternates: f[3] ?? "",
+  lat: Number(f[4]),
+  lng: Number(f[5]),
+  country: f[8],
+  region: f[10],
+  population: Number(f[14]) || 0,
+});
+
 const places = [];
-for (const line of readFileSync(source, "utf8").split("\n")) {
-  const f = line.split("\t");
-  if (f.length < 15 || GONE.has(f[7])) continue;
-  places.push({
-    id: Number(f[0]),
-    name: f[1],
-    ascii: f[2],
-    alternates: f[3] ?? "",
-    lat: Number(f[4]),
-    lng: Number(f[5]),
-    country: f[8],
-    region: f[10],
-    population: Number(f[14]) || 0,
+const ids = new Set();
+function read(file, keep) {
+  let added = 0;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const f = line.split("\t");
+    if (f.length < 15 || GONE.has(f[7]) || ids.has(Number(f[0])) || !keep(f)) continue;
+    ids.add(Number(f[0]));
+    places.push(toPlace(f));
+    added += 1;
+  }
+  return added;
+}
+read(source, () => true);
+
+// From a country file, only towns and villages: not neighbourhoods (PPLX), which
+// would crowd the list with every "Bay View Estates", nor other kinds of feature.
+const SMALL_PLACE = /^(PPL|PPLA\d?|PPLC|PPLL|PPLS|PPLF|PPLG)$/;
+// A small place with the same name and state as one already listed, close by,
+// is the same town twice: it would show up as two identical options.
+const sameName = new Map();
+const nameKey = (p) => `${p.country} ${p.region} ${normalize(p.name)}`;
+const remember = (p) => sameName.set(nameKey(p), [...(sameName.get(nameKey(p)) ?? []), p]);
+const closeBy = (a, b) => Math.abs(a.lat - b.lat) < 0.3 && Math.abs(a.lng - b.lng) < 0.4;
+places.forEach(remember);
+for (const file of countryFiles) {
+  const added = read(file, (f) => {
+    if (f[6] !== "P" || !SMALL_PLACE.test(f[7])) return false;
+    const place = toPlace(f);
+    if ((sameName.get(nameKey(place)) ?? []).some((other) => closeBy(place, other))) return false;
+    remember(place);
+    return true;
   });
+  console.log(`${file}: ${added} smaller places`);
 }
 places.sort((a, b) => b.population - a.population || a.id - b.id);
 
