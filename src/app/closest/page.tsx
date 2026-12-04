@@ -189,8 +189,9 @@ function Heading({ card, isPlus }: { card: TwinCard; isPlus: boolean }) {
       <h1 className="display text-3xl">Your closest listeners</h1>
       <p className="text-sm leading-relaxed text-white/70">
         These listeners are <strong className="text-white">not your exact audio twin</strong>. They&rsquo;re opted-in
-        listeners whose card details or Wrapped music taste come closest to yours ({card.age}, {signLabel(card.sign)},
-        near {cityLabel(card.city)}). Contacts are only shared when you both choose to connect.
+        listeners who come closest to the twin on your Wrapped card ({card.age}, {signLabel(card.sign)}, near{" "}
+        {cityLabel(card.city)}), or who share your music taste. That&rsquo;s why their age, sign and distance are
+        compared with your twin&rsquo;s, not yours. Contacts are only shared when you both choose to connect.
       </p>
     </header>
   );

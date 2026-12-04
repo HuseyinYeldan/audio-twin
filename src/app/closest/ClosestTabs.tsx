@@ -35,7 +35,7 @@ export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }:
             onClick={() => setTab("closest")}
             className={`chip ${tab === "closest" ? "!border-lime !bg-lime !text-ink" : ""}`}
           >
-            Closest to card ({closestPeople.length})
+            Closest to your twin ({closestPeople.length})
           </button>
           <button
             type="button"
@@ -62,7 +62,7 @@ export function ClosestTabs({ closestPeople, musicPeople, openPicks, maxPicks }:
       {list.length === 0 ? (
         <p className="card p-5 text-sm text-white/70">
           {tab === "closest"
-            ? "Nobody close to your card has turned this on yet. Check the Music overlap tab or check back soon."
+            ? "Nobody close to your twin's details has turned this on yet. Check the Music overlap tab or check back soon."
             : "No opted-in listeners share your card's artists, genre, or song yet. More listeners join every minute."}
         </p>
       ) : (
