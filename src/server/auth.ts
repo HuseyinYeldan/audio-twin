@@ -108,3 +108,15 @@ export async function requireAdmin(): Promise<AppUser> {
 export function safeNext(next: string | null | undefined, fallback = "/find"): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
 }
+
+/**
+ * The address the visitor used, "https://audio-twins.app". Behind Render's
+ * proxy the request URL is the server's own (http://localhost:10000), so the
+ * forwarded host comes first.
+ */
+export function publicOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0].trim() || request.headers.get("host") || url.host;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim() || url.protocol.replace(":", "");
+  return `${proto}://${host}`;
+}

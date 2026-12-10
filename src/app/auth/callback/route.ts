@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { readAvatarUrl, safeNext } from "@/server/auth";
+import { publicOrigin, readAvatarUrl, safeNext } from "@/server/auth";
 import { getRepo } from "@/server/repo";
 
 /** Google OAuth lands here; exchange the code for a session cookie. */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = publicOrigin(request);
   const code = searchParams.get("code");
   const next = safeNext(searchParams.get("next"));
 
