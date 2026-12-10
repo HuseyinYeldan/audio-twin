@@ -11,14 +11,13 @@ services:
     region: singapore
     branch: main
     buildCommand: npm ci && npm run build
-    startCommand: npm start
+    # The heap cap keeps the server well under the 512 MB limit (the city index
+    # is ~150 MB). It's here, not in NODE_OPTIONS, because the build needs more.
+    startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: "25"
-      # Keeps the server well under the 512 MB limit (the city index is ~150 MB).
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=320
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
       - key: NEXT_PUBLIC_SUPABASE_URL
