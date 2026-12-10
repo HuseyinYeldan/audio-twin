@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { version } from "./package.json";
 
 // Shown in the header ("v0.2.0 · 1a2b3c4") so we can tell which build is live.
-const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "";
+const commit = (process.env.RENDER_GIT_COMMIT ?? process.env.VERCEL_GIT_COMMIT_SHA)?.slice(0, 7) ?? "";
 
 const nextConfig: NextConfig = {
   env: {

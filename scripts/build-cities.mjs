@@ -1,16 +1,15 @@
 // Builds src/data/cities.tsv.gz, the city list behind the city search.
 //
-// Source: GeoNames cities500 (CC BY 4.0, https://www.geonames.org/): every
-// place with 500+ people, with its names in other languages ("Wien",
-// "Londres", "Estocolmo"), because Wrapped prints the place in the app's
-// language. Re-run now and then: GeoNames adds and fixes places all the time
-// (an older snapshot had no Marikina, a city of 470,000).
+// Source: GeoNames cities500 (CC BY 4.0, https://www.geonames.org/), with each
+// place's names in other languages ("Wien", "Londres", "Estocolmo"), because
+// Wrapped prints the place in the app's language. Only places of 1,000+ people
+// are kept (MIN_POPULATION below). Re-run now and then: GeoNames adds and fixes
+// places all the time (an older snapshot had no Marikina, a city of 470,000).
 //   1. Download https://download.geonames.org/export/dump/cities500.zip and unzip it.
-//   2. Download https://download.geonames.org/export/dump/US.zip and unzip it.
-//   3. node scripts/build-cities.mjs path/to/cities500.txt path/to/US.txt
+//   2. node scripts/build-cities.mjs path/to/cities500.txt
 //
-// A country file (US.txt) adds that country's smaller places, under 500 people
-// or with no count at all: people in Raphine, Virginia should find Raphine.
+// A country file (US.txt) can follow, for that country's smaller places, but
+// with MIN_POPULATION at 1,000 it adds nothing: its extra places are under 500.
 //
 // One line per place, biggest first:
 //   id  name  asciiName  country  region  population  lat  lng  alias|alias|…
@@ -93,6 +92,13 @@ for (const file of countryFiles) {
   console.log(`${file}: ${added} smaller places`);
 }
 places.sort((a, b) => b.population - a.population || a.id - b.id);
+
+// The whole list (380,000 places) took 200 MB of server memory and 1.6 s of CPU
+// to load, more than a free host allows. Places under 1,000 people are dropped:
+// 150,000 are left, and people in smaller ones pick the nearest town.
+const MIN_POPULATION = 1000;
+const firstSmall = places.findIndex((p) => p.population < MIN_POPULATION);
+if (firstSmall !== -1) places.splice(firstSmall);
 
 // An alias never takes over another real city's own name: GeoNames lists
 // "Bienne" for Vienna, but Bienne is Biel/Bienne. Bilingual names count by part.

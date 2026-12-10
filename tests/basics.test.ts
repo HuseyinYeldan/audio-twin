@@ -107,17 +107,15 @@ describe("cities", () => {
     expect(searchCities("Qwxtown, VA")).toEqual([]);
   });
 
-  it("knows small US places, and tells same-named ones apart", () => {
-    for (const query of ["Raphine", "Raphine, VA", "Raphine, Virginia"]) {
-      expect(searchCities(query)[0]).toMatchObject({ name: "Raphine", region: "VA", country: "US" });
-    }
-    expect(resolveCity("Raphine, United States")).toMatchObject({ name: "Raphine", region: "VA" });
-    // Tiny places never push the big ones down.
+  it("keeps only places of 1,000+ people, and tells same-named ones apart", () => {
+    // Raphine, Virginia (about 400 people) is too small for the list.
+    expect(searchCities("Raphine, VA")).toEqual([]);
     expect(searchCities("Paris")[0]).toMatchObject({ name: "Paris", country: "FR" });
-    const greenvilles = searchCities("Greenville, VA");
-    expect(greenvilles.length).toBe(2);
-    expect(greenvilles.every((c) => c.near)).toBe(true);
-    expect(greenvilles[0].near).not.toBe(greenvilles[1].near);
+    // Two Woodlawns in Virginia, far apart: each gets its own nearby town.
+    const woodlawns = searchCities("Woodlawn, VA").filter((c) => c.name === "Woodlawn");
+    expect(woodlawns.length).toBe(2);
+    expect(woodlawns.every((c) => c.near)).toBe(true);
+    expect(woodlawns[0].near).not.toBe(woodlawns[1].near);
   });
 
   it("understands short forms, abbreviations and metro areas", () => {

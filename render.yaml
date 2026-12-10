@@ -1,0 +1,37 @@
+# Render Blueprint: the app as one free web service (New → Blueprint in the
+# Render dashboard, pick this repository). Free instances have 512 MB of memory
+# and sleep after 15 minutes without visitors; the first visit after that waits
+# about a minute while the server starts.
+services:
+  - type: web
+    name: audio-twin
+    runtime: node
+    plan: free
+    # Closest Render region to the Supabase project (Tokyo).
+    region: singapore
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "25"
+      # Keeps the server well under the 512 MB limit (the city index is ~150 MB).
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://hwhiporjzgdwxdgzpjok.supabase.co
+      # Public anon key: safe in the browser, row-level security protects the data.
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3aGlwb3Jqemdkd3hkZ3pwam9rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjE0NDUsImV4cCI6MjExMTc5NzQ0NX0.1WTvz_d78Cw6uSQD-pjuUtoQs3oOGfvAPb-umHM4eeY
+      - key: POLAR_PRODUCT_ID
+        value: 2b231d72-763b-4ddf-9b97-09838eaf9bd7
+      # Secrets: Render asks for these when the Blueprint is created.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: POLAR_WEBHOOK_SECRET
+        sync: false
